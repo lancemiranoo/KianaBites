@@ -1,5 +1,6 @@
 package com.kianabites.app.ui.auth
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.auth.AuthRepository
@@ -79,7 +80,10 @@ class AuthViewModel @Inject constructor(
                     _state.update { it.copy(loading = false, info = "Sent again! Open the newest link on this phone.") }
                     startCooldown()
                 }
-                .onFailure { e -> _state.update { it.copy(loading = false).withServerError(e) } }
+                .onFailure { e ->
+                Log.w("KianaBites", "Auth request failed", e)
+                _state.update { it.copy(loading = false).withServerError(e) }
+            }
         }
     }
 
@@ -113,7 +117,10 @@ class AuthViewModel @Inject constructor(
                     }
                 }
                 if (!signedIn) startCooldown()
-            }.onFailure { e -> _state.update { it.copy(loading = false).withServerError(e) } }
+            }.onFailure { e ->
+                Log.w("KianaBites", "Auth request failed", e)
+                _state.update { it.copy(loading = false).withServerError(e) }
+            }
         }
     }
 
@@ -153,7 +160,8 @@ class AuthViewModel @Inject constructor(
                     copy(error = "Too many tries. Wait a minute, then try again.")
                 "unable to resolve host" in msg || "timeout" in msg || "failed to connect" in msg ->
                     copy(error = "Couldn't reach the server. Check your connection.")
-                else -> copy(error = e.message?.lineSequence()?.firstOrNull()?.take(160) ?: "Something went wrong. Try again.")
+                // Never show the raw text: supabase-kt puts the request URL and headers in it.
+                else -> copy(error = "Something went wrong. Try again in a moment.")
             }
         }
     }

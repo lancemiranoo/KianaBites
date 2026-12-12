@@ -80,7 +80,8 @@ class RootViewModel @Inject constructor(
                 "Your sign-in has expired. Sign out and sign in again."
             "Unable to resolve host" in msg || "timeout" in msg.lowercase() || "UnknownHost" in e::class.java.simpleName ->
                 "Couldn't reach Supabase. Check your connection and try again."
-            else -> "Couldn't load your profile.\n\nDetails: ${msg.lineSequence().firstOrNull()?.take(200) ?: e::class.java.simpleName}"
+            // The raw text carries the request URL and headers, so it only goes to the log.
+            else -> "Couldn't load your profile. Try again in a moment."
         }
     }
 

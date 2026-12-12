@@ -37,4 +37,14 @@ class AuthValidationTest {
         assertNotNull(base.withServerError(Exception("User already registered")).emailError)
         assertNotNull(base.withServerError(Exception("email rate limit exceeded")).error)
     }
+
+    @Test
+    fun unknownErrorsNeverShowRequestDetails() {
+        val raw = "boom\nURL: https://x.supabase.co/auth/v1/token\nHeaders: {apikey=[sb...]}"
+        val shown = AuthUiState(configured = true).withServerError(Exception(raw))
+        listOf(shown.error, shown.emailError, shown.passwordError).forEach {
+            assertFalse(it.orEmpty().contains("URL") || it.orEmpty().contains("apikey") || it.orEmpty().contains("boom"))
+        }
+        assertNotNull(shown.error)
+    }
 }
