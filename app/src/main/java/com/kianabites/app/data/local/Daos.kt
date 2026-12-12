@@ -10,6 +10,15 @@ interface MealEntryDao {
     @Query("SELECT * FROM meal_entries WHERE date = :date AND deleted = 0 ORDER BY updatedAt")
     fun observeDay(date: String): Flow<List<MealEntryEntity>>
 
+    /** Calorie and macro totals per day between two ISO dates, inclusive. Days with no meals are left out. */
+    @Query(
+        """
+        SELECT date, SUM(calories) AS calories, SUM(proteinG) AS proteinG, SUM(carbsG) AS carbsG, SUM(fatG) AS fatG
+        FROM meal_entries WHERE deleted = 0 AND date BETWEEN :from AND :to GROUP BY date
+        """,
+    )
+    fun observeDailyTotals(from: String, to: String): Flow<List<DailyTotals>>
+
     @Upsert
     suspend fun upsert(entry: MealEntryEntity)
 
@@ -17,8 +26,19 @@ interface MealEntryDao {
     suspend fun unsynced(): List<MealEntryEntity>
 }
 
+data class DailyTotals(
+    val date: String,
+    val calories: Double,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double,
+)
+
 @Dao
 interface WorkoutDao {
+    @Query("SELECT COUNT(*) FROM workouts WHERE deleted = 0 AND date BETWEEN :from AND :to")
+    fun observeCount(from: String, to: String): Flow<Int>
+
     @Query("SELECT * FROM workouts WHERE date = :date AND deleted = 0 ORDER BY updatedAt")
     fun observeDay(date: String): Flow<List<WorkoutEntity>>
 

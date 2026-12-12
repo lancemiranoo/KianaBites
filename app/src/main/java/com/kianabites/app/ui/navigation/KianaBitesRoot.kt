@@ -36,7 +36,7 @@ import com.kianabites.app.ui.auth.AuthScreen
 import com.kianabites.app.ui.screens.CoachScreen
 import com.kianabites.app.ui.screens.FoodScreen
 import com.kianabites.app.ui.screens.ProfileScreen
-import com.kianabites.app.ui.screens.TodayScreen
+import com.kianabites.app.ui.today.TodayScreen
 import com.kianabites.app.ui.screens.WorkoutsScreen
 
 @Composable

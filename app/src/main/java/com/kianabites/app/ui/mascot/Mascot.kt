@@ -50,7 +50,20 @@ object Mascot {
     fun moodForHour(hour: Int, daytime: MascotMood = MascotMood.ThumbsUp): MascotMood =
         if (hour >= 22 || hour < 5) MascotMood.Sleepy else daytime
 
-    const val EMPTY_STATE ="Nothing here yet. Every journey to the moon starts with one bite."
+    /** The short tip in Today's insight card, in the mascot's voice. */
+    fun insight(eaten: Double, target: Double, hour: Int): String {
+        val ratio = if (target > 0) eaten / target else 0.0
+        return when {
+            eaten <= 0 && (hour >= 22 || hour < 5) -> "Nothing logged today. Rest up, tomorrow is a fresh orbit!"
+            eaten <= 0 -> "No meals logged yet. Start with breakfast and I'll keep count!"
+            ratio > 1.25 -> "We went a bit past the target today. That's okay, tomorrow we bounce back!"
+            ratio >= 0.9 -> "Right on target. That's how we reach the moon!"
+            ratio >= 0.5 -> "Halfway there and pacing nicely. Keep it steady!"
+            else -> "Good start! Plenty of room left for a proper meal."
+        }
+    }
+
+    const val EMPTY_STATE = "Nothing here yet. Every journey to the moon starts with one bite."
 
     /**
      * Mood for a day's calories against the target: happy within 10% of the target,
