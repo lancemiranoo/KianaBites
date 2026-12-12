@@ -1,5 +1,6 @@
 package com.kianabites.app.di
 
+import com.kianabites.app.AuthLinks
 import com.kianabites.app.BuildConfig
 import dagger.Module
 import dagger.Provides
@@ -42,7 +43,10 @@ object SupabaseModule {
         supabaseUrl = SupabaseConfig.url.takeIf { SupabaseConfig.isConfigured } ?: "https://not-configured.supabase.co",
         supabaseKey = BuildConfig.SUPABASE_ANON_KEY.ifBlank { "not-configured" },
     ) {
-        install(Auth)
+        install(Auth) {
+            scheme = AuthLinks.SCHEME
+            host = AuthLinks.HOST
+        }
         install(Postgrest)
         install(Storage)
         install(Functions)

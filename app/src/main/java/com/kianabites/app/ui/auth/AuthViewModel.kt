@@ -32,6 +32,20 @@ class AuthViewModel @Inject constructor(
     fun onEmail(value: String) = _state.update { it.copy(email = value.trim(), error = null) }
     fun toggleMode() = _state.update { it.copy(isSignUp = !it.isSignUp, error = null, info = null) }
 
+    fun resendConfirmation() {
+        val email = _state.value.email
+        if (!EMAIL.matches(email)) {
+            _state.update { it.copy(error = "Enter your email address first.") }
+            return
+        }
+        _state.update { it.copy(loading = true, error = null, info = null) }
+        viewModelScope.launch {
+            runCatching { auth.resendConfirmation(email) }
+                .onSuccess { _state.update { it.copy(loading = false, info = "Sent! Open the new link on this phone.") } }
+                .onFailure { e -> _state.update { it.copy(loading = false, error = e.message ?: "Couldn't send the email.") } }
+        }
+    }
+
     fun submit(password: String) {
         val s = _state.value
         val problem = when {

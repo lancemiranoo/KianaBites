@@ -93,5 +93,10 @@ fun AuthScreen(viewModel: AuthViewModel = hiltViewModel()) {
         TextButton(onClick = viewModel::toggleMode) {
             Text(if (state.isSignUp) "Have an account? Sign in" else "New here? Create an account")
         }
+        if (!state.isSignUp) {
+            TextButton(onClick = viewModel::resendConfirmation, enabled = !state.loading) {
+                Text("Resend confirmation email")
+            }
+        }
     }
 }

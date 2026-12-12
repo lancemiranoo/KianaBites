@@ -1,6 +1,8 @@
 package com.kianabites.app.data.auth
 
+import com.kianabites.app.AuthLinks
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -37,11 +39,16 @@ class AuthRepository @Inject constructor(
 
     /** Returns true if the user is signed in right away, false if they must confirm their email first. */
     suspend fun signUp(email: String, password: String): Boolean {
-        supabase.auth.signUpWith(Email) {
+        supabase.auth.signUpWith(Email, redirectUrl = AuthLinks.REDIRECT_URL) {
             this.email = email
             this.password = password
         }
         return supabase.auth.currentSessionOrNull() != null
+    }
+
+    /** Sends the sign-up confirmation email again, for when the first link expired. */
+    suspend fun resendConfirmation(email: String) {
+        supabase.auth.resendEmail(OtpType.Email.SIGNUP, email)
     }
 
     suspend fun signOut() {
