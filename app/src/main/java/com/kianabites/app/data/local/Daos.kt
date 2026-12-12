@@ -92,3 +92,28 @@ interface ProfileDao {
     @Query("DELETE FROM profile")
     suspend fun clear()
 }
+
+@Dao
+interface WaterDao {
+    @Query("SELECT COALESCE(SUM(amountMl), 0) FROM water_entries WHERE date = :date AND deleted = 0")
+    fun observeTotal(date: String): Flow<Int>
+
+    /** The newest glass of the day still counted, for undo. */
+    @Query("SELECT * FROM water_entries WHERE date = :date AND deleted = 0 ORDER BY updatedAt DESC LIMIT 1")
+    suspend fun latest(date: String): WaterEntryEntity?
+
+    @Upsert
+    suspend fun upsert(entry: WaterEntryEntity)
+
+    @Upsert
+    suspend fun upsertAll(entries: List<WaterEntryEntity>)
+
+    @Query("SELECT * FROM water_entries WHERE synced = 0")
+    suspend fun unsynced(): List<WaterEntryEntity>
+
+    @Query("UPDATE water_entries SET synced = 1 WHERE id = :id AND updatedAt = :updatedAt")
+    suspend fun markSynced(id: String, updatedAt: Long)
+
+    @Query("DELETE FROM water_entries")
+    suspend fun clear()
+}

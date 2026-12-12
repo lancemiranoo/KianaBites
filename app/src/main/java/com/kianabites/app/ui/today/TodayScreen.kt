@@ -38,5 +38,6 @@ fun TodayScreen(viewModel: TodayViewModel = hiltViewModel()) {
             chartLabel = "${m.label} · 7 days",
             bars = state.week,
         )
+        DailyProgressCard(state, onAddWater = viewModel::addWater, onUndoWater = viewModel::undoWater)
     }
 }

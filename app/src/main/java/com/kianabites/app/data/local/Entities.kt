@@ -89,3 +89,14 @@ data class ProfileEntity(
     val fatG: Int?,
     val waterMl: Int?,
 )
+
+/** One glass (or bottle) of water. Mirrors public.water_entries. */
+@Entity(tableName = "water_entries", indices = [Index("date")])
+data class WaterEntryEntity(
+    @PrimaryKey val id: String,
+    val date: String,
+    val amountMl: Int,
+    val updatedAt: Long,
+    val deleted: Boolean = false,
+    val synced: Boolean = false,
+)

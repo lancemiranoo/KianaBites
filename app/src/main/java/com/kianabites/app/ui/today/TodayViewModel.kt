@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.local.DailyTotals
 import com.kianabites.app.data.local.MealEntryDao
+import com.kianabites.app.data.food.WaterRepository
 import com.kianabites.app.data.profile.ProfileRepository
 import com.kianabites.app.data.profile.Targets
 import com.kianabites.app.ui.components.DayBar
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.TextStyle
@@ -42,6 +44,10 @@ data class TodayUiState(
     val mood: MascotMood = MascotMood.ThumbsUp,
     val insight: String = "",
     val week: List<DayBar> = emptyList(),
+    /** Today's totals for the progress bars, whatever the hero shows. */
+    val totals: DailyTotals? = null,
+    val targets: Targets = Targets.Default,
+    val waterMl: Int = 0,
 ) {
     val left: Int get() = (target - eaten).roundToInt()
 }
@@ -50,6 +56,7 @@ data class TodayUiState(
 class TodayViewModel @Inject constructor(
     mealDao: MealEntryDao,
     profiles: ProfileRepository,
+    private val water: WaterRepository,
 ) : ViewModel() {
 
     private val selected = MutableStateFlow(Metric.Calories)
@@ -59,11 +66,26 @@ class TodayViewModel @Inject constructor(
         mealDao.observeDailyTotals(today.minusDays(6).toString(), today.toString()),
         profiles.targets,
         selected,
-    ) { totals, targets, metric -> build(totals, targets, metric, today, LocalTime.now().hour) }
+        water.observeTotal(today),
+    ) { totals, targets, metric, ml ->
+        build(totals, targets, metric, today, LocalTime.now().hour).copy(waterMl = ml)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
+
+    init {
+        viewModelScope.launch { water.pull(today) }
+    }
 
     fun select(metric: Metric) {
         selected.value = metric
+    }
+
+    fun addWater(ml: Int) {
+        viewModelScope.launch { water.add(ml, today) }
+    }
+
+    fun undoWater() {
+        viewModelScope.launch { water.undoLast(today) }
     }
 
     companion object {
@@ -98,6 +120,8 @@ class TodayViewModel @Inject constructor(
                 mood = Mascot.moodForHour(hour, daytime),
                 insight = Mascot.insight(calories, calorieTarget, hour),
                 week = week,
+                totals = todays,
+                targets = targets,
             )
         }
     }
