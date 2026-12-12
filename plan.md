@@ -82,7 +82,7 @@ Phase 1 gives you an app that installs on your phone, signs you in, and talks to
 
 Phase 2 makes the app useful every day without any AI.
 
-- [ ] Onboarding: collect height, weight, age, sex and activity level, then calculate calorie and macro targets (Mifflin-St Jeor formula)
+- [x] Onboarding: collect height, weight, age, sex and activity level, then calculate calorie and macro targets (Mifflin-St Jeor formula)
 - [ ] Food search against USDA FoodData Central, with portion sizes
 - [ ] Barcode scanning with CameraX and ML Kit, looked up in Open Food Facts
 - [ ] Meal log by day and meal (breakfast, lunch, dinner, snacks), with edit and delete
