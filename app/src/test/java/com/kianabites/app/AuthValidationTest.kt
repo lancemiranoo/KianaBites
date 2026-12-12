@@ -1,0 +1,40 @@
+package com.kianabites.app
+
+import com.kianabites.app.ui.auth.AuthUiState
+import com.kianabites.app.ui.auth.AuthViewModel.Companion.validateEmail
+import com.kianabites.app.ui.auth.AuthViewModel.Companion.validatePassword
+import com.kianabites.app.ui.auth.AuthViewModel.Companion.withServerError
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AuthValidationTest {
+    @Test
+    fun emailRules() {
+        assertNotNull(validateEmail(""))
+        assertNotNull(validateEmail("lance@"))
+        assertNull(validateEmail("lance@example.com"))
+    }
+
+    @Test
+    fun passwordRulesOnlyStrictForSignUp() {
+        assertNotNull(validatePassword("", isSignUp = false))
+        assertNull(validatePassword("short", isSignUp = false))
+        assertNotNull(validatePassword("short1", isSignUp = true))
+        assertNotNull(validatePassword("onlyletters", isSignUp = true))
+        assertNull(validatePassword("moonbite42", isSignUp = true))
+    }
+
+    @Test
+    fun serverErrorsLandOnTheRightField() {
+        val base = AuthUiState(configured = true)
+        assertEquals("Wrong email or password", base.withServerError(Exception("Invalid login credentials")).passwordError)
+        val unconfirmed = base.withServerError(Exception("Email not confirmed"))
+        assertNotNull(unconfirmed.emailError)
+        assertTrue(unconfirmed.canResend)
+        assertNotNull(base.withServerError(Exception("User already registered")).emailError)
+        assertNotNull(base.withServerError(Exception("email rate limit exceeded")).error)
+    }
+}

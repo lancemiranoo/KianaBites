@@ -147,6 +147,8 @@ class ProfileFormViewModel @Inject constructor(
                         it.copy(
                             saving = false,
                             error = message,
+                            // The username field is on the first onboarding step, so go back there to show it.
+                            step = if (e is UsernameTakenException) 0 else it.step,
                             shownErrors = if (e is UsernameTakenException) {
                                 mapOf(ProfileForm.Field.Username to e.message!!)
                             } else {

@@ -19,7 +19,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,6 +38,13 @@ import com.kianabites.app.ui.mascot.MascotMood
 fun AuthScreen(viewModel: AuthViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val password = rememberTextFieldState()
+    val confirm = rememberTextFieldState()
+    // Clear password errors as soon as the user edits either field.
+    LaunchedEffect(password, confirm) {
+        snapshotFlow { password.text.toString() to confirm.text.toString() }
+            .drop(1)
+            .collect { viewModel.clearPasswordErrors() }
+    }
 
     Column(
         modifier = Modifier
@@ -59,15 +69,30 @@ fun AuthScreen(viewModel: AuthViewModel = hiltViewModel()) {
             onValueChange = viewModel::onEmail,
             label = { Text("Email") },
             singleLine = true,
+            isError = state.emailError != null,
+            supportingText = state.emailError?.let { { Text(it) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(4.dp))
         OutlinedSecureTextField(
             state = password,
             label = { Text("Password") },
+            isError = state.passwordError != null,
+            supportingText = (state.passwordError ?: if (state.isSignUp) "At least 8 characters, letters and numbers" else null)
+                ?.let { { Text(it) } },
             modifier = Modifier.fillMaxWidth(),
         )
+        if (state.isSignUp) {
+            Spacer(Modifier.height(4.dp))
+            OutlinedSecureTextField(
+                state = confirm,
+                label = { Text("Confirm password") },
+                isError = state.confirmError != null,
+                supportingText = state.confirmError?.let { { Text(it) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         state.error?.let {
             Spacer(Modifier.height(12.dp))
@@ -80,7 +105,7 @@ fun AuthScreen(viewModel: AuthViewModel = hiltViewModel()) {
 
         Spacer(Modifier.height(24.dp))
         Button(
-            onClick = { viewModel.submit(password.text.toString()) },
+            onClick = { viewModel.submit(password.text.toString(), confirm.text.toString()) },
             enabled = !state.loading,
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
@@ -93,7 +118,7 @@ fun AuthScreen(viewModel: AuthViewModel = hiltViewModel()) {
         TextButton(onClick = viewModel::toggleMode) {
             Text(if (state.isSignUp) "Have an account? Sign in" else "New here? Create an account")
         }
-        if (!state.isSignUp) {
+        if (!state.isSignUp && state.canResend) {
             TextButton(onClick = viewModel::resendConfirmation, enabled = !state.loading) {
                 Text("Resend confirmation email")
             }
