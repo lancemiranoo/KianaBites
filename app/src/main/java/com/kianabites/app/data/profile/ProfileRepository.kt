@@ -74,8 +74,8 @@ class ProfileRepository @Inject constructor(
     private fun userId(): String =
         supabase.auth.currentUserOrNull()?.id ?: error("Not signed in")
 
-    /** Pulls the profile row and the latest goal from Supabase into the local cache. */
-    suspend fun refresh() {
+    /** Pulls the profile row and the latest goal from Supabase into the local cache. Returns whether setup is finished. */
+    suspend fun refresh(): Boolean {
         val uid = userId()
         val row = supabase.from("profiles")
             .select(Columns.raw("id, username, sex, birth_date, height_cm, weight_kg, activity_level, onboarded")) { filter { eq("id", uid) } }
@@ -91,6 +91,7 @@ class ProfileRepository @Inject constructor(
             .firstOrNull()
         dao.clear()
         dao.upsert(entity(uid, row, goal))
+        return row?.onboarded == true
     }
 
     /** Saves profile details, records today's weight, and starts a new goal with fresh targets. */

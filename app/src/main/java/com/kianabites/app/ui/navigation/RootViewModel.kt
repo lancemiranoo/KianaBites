@@ -38,6 +38,8 @@ class RootViewModel @Inject constructor(
 
     private val fetch = MutableStateFlow(Fetch.Idle)
     private val failure = MutableStateFlow<String?>(null)
+    /** What the last fetch said about setup, so routing doesn't wait on the local cache catching up. */
+    private val fetchedOnboarded = MutableStateFlow(false)
 
     init {
         viewModelScope.launch {
@@ -49,6 +51,7 @@ class RootViewModel @Inject constructor(
                     }
                     SessionState.SignedOut -> {
                         fetch.value = Fetch.Idle
+                        fetchedOnboarded.value = false
                         profiles.clearLocal()
                         food.clearLocal() // the next account must not see these meals
                     }
@@ -58,8 +61,8 @@ class RootViewModel @Inject constructor(
         }
     }
 
-    val state: StateFlow<AppState> = combine(auth.sessionState, profiles.profile, fetch, failure) { session, profile, f, why ->
-        resolve(session, profile, f, why)
+    val state: StateFlow<AppState> = combine(auth.sessionState, profiles.profile, fetch, failure, fetchedOnboarded) { session, profile, f, why, done ->
+        resolve(session, profile, f, why, done)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppState.Loading)
 
 
@@ -68,6 +71,7 @@ class RootViewModel @Inject constructor(
             fetch.value = Fetch.Running
             failure.value = null
             val result = runCatching { profiles.refresh() }
+            fetchedOnboarded.value = result.getOrDefault(false)
             result.exceptionOrNull()?.let { e ->
                 Log.w(TAG, "Profile refresh failed", e)
                 failure.value = explain(e)
@@ -94,12 +98,14 @@ class RootViewModel @Inject constructor(
 
     private companion object { const val TAG = "KianaBites" }
 
-    private fun resolve(session: SessionState, profile: Profile?, f: Fetch, why: String?): AppState = when (session) {
+    private fun resolve(session: SessionState, profile: Profile?, f: Fetch, why: String?, fetchedDone: Boolean): AppState = when (session) {
         SessionState.Loading -> AppState.Loading
         SessionState.SignedOut -> AppState.SignedOut
         SessionState.SignedIn -> when {
             // A cached, finished profile means the app works offline straight away.
             profile?.onboarded == true -> AppState.Ready
+            // The fetch finishes a moment before the local cache shows the new row; trust the fetch.
+            f == Fetch.Done && fetchedDone -> AppState.Ready
             f == Fetch.Done -> AppState.Onboarding
             // Without a fresh copy we can't tell whether setup is finished, so never guess "not yet".
             f == Fetch.Failed -> AppState.Error(why ?: "Couldn't load your profile. Try again.")

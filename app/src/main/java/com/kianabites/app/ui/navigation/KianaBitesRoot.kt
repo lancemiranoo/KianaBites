@@ -45,6 +45,7 @@ import com.kianabites.app.ui.food.ScanScreen
 import androidx.navigation.toRoute
 import com.kianabites.app.ui.screens.ProfileScreen
 import com.kianabites.app.ui.today.TodayScreen
+import com.kianabites.app.ui.components.TodaySkeleton
 import com.kianabites.app.ui.screens.WorkoutsScreen
 
 @Composable
@@ -52,7 +53,7 @@ fun KianaBitesRoot(viewModel: RootViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize()) {
         when (val s = state) {
-            AppState.Loading -> CenteredMascot(MascotMood.Thinking) { CircularProgressIndicator() }
+            AppState.Loading -> TodaySkeleton()
             AppState.SignedOut -> AuthScreen()
             AppState.Onboarding -> OnboardingScreen()
             AppState.Ready -> MainShell()
