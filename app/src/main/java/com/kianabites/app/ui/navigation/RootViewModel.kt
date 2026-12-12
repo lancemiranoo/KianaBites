@@ -1,5 +1,6 @@
 package com.kianabites.app.ui.navigation
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.auth.AuthRepository
@@ -28,11 +29,12 @@ private enum class Fetch { Idle, Running, Done, Failed }
 
 @HiltViewModel
 class RootViewModel @Inject constructor(
-    auth: AuthRepository,
+    private val auth: AuthRepository,
     private val profiles: ProfileRepository,
 ) : ViewModel() {
 
     private val fetch = MutableStateFlow(Fetch.Idle)
+    private val failure = MutableStateFlow<String?>(null)
 
     init {
         viewModelScope.launch {
@@ -49,18 +51,46 @@ class RootViewModel @Inject constructor(
         }
     }
 
-    val state: StateFlow<AppState> = combine(auth.sessionState, profiles.profile, fetch) { session, profile, f ->
-        resolve(session, profile, f)
+    val state: StateFlow<AppState> = combine(auth.sessionState, profiles.profile, fetch, failure) { session, profile, f, why ->
+        resolve(session, profile, f, why)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppState.Loading)
+
 
     fun refresh() {
         viewModelScope.launch {
             fetch.value = Fetch.Running
-            fetch.value = if (runCatching { profiles.refresh() }.isSuccess) Fetch.Done else Fetch.Failed
+            failure.value = null
+            val result = runCatching { profiles.refresh() }
+            result.exceptionOrNull()?.let { e ->
+                Log.w(TAG, "Profile refresh failed", e)
+                failure.value = explain(e)
+            }
+            fetch.value = if (result.isSuccess) Fetch.Done else Fetch.Failed
         }
     }
 
-    private fun resolve(session: SessionState, profile: Profile?, f: Fetch): AppState = when (session) {
+    /** Turns a Supabase error into something actionable on screen. */
+    private fun explain(e: Throwable): String {
+        val msg = e.message.orEmpty()
+        return when {
+            "does not exist" in msg || "42703" in msg || "PGRST204" in msg ->
+                "Your Supabase database is missing the profile update. Run " +
+                    "20261212010000_profile_fields.sql in the SQL Editor, then try again."
+            "JWT" in msg || "401" in msg || "403" in msg ->
+                "Your sign-in has expired. Sign out and sign in again."
+            "Unable to resolve host" in msg || "timeout" in msg.lowercase() || "UnknownHost" in e::class.java.simpleName ->
+                "Couldn't reach Supabase. Check your connection and try again."
+            else -> "Couldn't load your profile.\n\nDetails: ${msg.lineSequence().firstOrNull()?.take(200) ?: e::class.java.simpleName}"
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch { runCatching { auth.signOut() } }
+    }
+
+    private companion object { const val TAG = "KianaBites" }
+
+    private fun resolve(session: SessionState, profile: Profile?, f: Fetch, why: String?): AppState = when (session) {
         SessionState.Loading -> AppState.Loading
         SessionState.SignedOut -> AppState.SignedOut
         SessionState.SignedIn -> when {
@@ -68,7 +98,7 @@ class RootViewModel @Inject constructor(
             profile?.onboarded == true -> AppState.Ready
             f == Fetch.Done -> AppState.Onboarding
             f == Fetch.Failed && profile == null ->
-                AppState.Error("Couldn't load your profile. Check your connection and try again.")
+                AppState.Error(why ?: "Couldn't load your profile. Try again.")
             f == Fetch.Failed -> AppState.Onboarding
             else -> AppState.Loading
         }

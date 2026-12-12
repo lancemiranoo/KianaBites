@@ -32,6 +32,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.style.TextAlign
 import com.kianabites.app.ui.profile.EditProfileScreen
 import com.kianabites.app.ui.profile.OnboardingScreen
@@ -55,6 +56,7 @@ fun KianaBitesRoot(viewModel: RootViewModel = hiltViewModel()) {
                 Text(s.message, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = viewModel::refresh) { Text("Try again") }
+                TextButton(onClick = viewModel::signOut) { Text("Sign out") }
             }
         }
     }

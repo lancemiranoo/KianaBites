@@ -99,6 +99,7 @@ class ProfileRepository @Inject constructor(
         val targets = input.targets()
         val today = LocalDate.now().toString()
         val update = ProfileUpdate(
+            id = uid,
             username = input.username,
             sex = input.sex.db,
             birthDate = input.birthDate.toString(),
@@ -108,7 +109,8 @@ class ProfileRepository @Inject constructor(
             onboarded = true,
         )
         try {
-            supabase.from("profiles").update(update) { filter { eq("id", uid) } }
+            // Upsert so a missing profile row (an account made before the sign-up trigger) is created too.
+            supabase.from("profiles").upsert(update) { onConflict = "id" }
         } catch (e: Exception) {
             if (e.message.orEmpty().contains("profiles_username_lower_idx") ||
                 e.message.orEmpty().contains("duplicate key")
@@ -193,6 +195,7 @@ private data class ProfileRow(
 
 @Serializable
 private data class ProfileUpdate(
+    val id: String,
     val username: String,
     val sex: String,
     @SerialName("birth_date") val birthDate: String,
