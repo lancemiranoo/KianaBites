@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.auth.AuthRepository
 import com.kianabites.app.di.SupabaseConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,8 +24,10 @@ data class AuthUiState(
     /** A problem that isn't about one field, such as no connection. */
     val error: String? = null,
     val info: String? = null,
-    /** Offer "Resend confirmation email" after the server says the email isn't confirmed yet. */
+    /** Set on the create-account page once sign-up has sent a confirmation email. */
     val canResend: Boolean = false,
+    /** Seconds until the resend button works again; 0 means ready. */
+    val resendIn: Int = 0,
     val configured: Boolean = SupabaseConfig.isConfigured,
 )
 
@@ -35,12 +39,35 @@ class AuthViewModel @Inject constructor(
     private val _state = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 
-    fun onEmail(value: String) = _state.update { it.copy(email = value.trim(), emailError = null, error = null) }
+    fun onEmail(value: String) = _state.update {
+        val email = value.trim()
+        // A new address hasn't been sent a link, so the resend button no longer applies.
+        if (email == it.email) it else it.copy(email = email, emailError = null, error = null, canResend = false)
+    }
     fun clearPasswordErrors() = _state.update { it.copy(passwordError = null, confirmError = null, error = null) }
-    fun toggleMode() = _state.update { AuthUiState(email = it.email, isSignUp = !it.isSignUp) }
+    fun toggleMode() {
+        cooldown?.cancel()
+        _state.update { AuthUiState(email = it.email, isSignUp = !it.isSignUp) }
+    }
+
+    private var cooldown: Job? = null
+
+    /** Locks the resend button for [RESEND_COOLDOWN_S] seconds, counting down so the button can show it. */
+    private fun startCooldown() {
+        cooldown?.cancel()
+        cooldown = viewModelScope.launch {
+            for (s in RESEND_COOLDOWN_S downTo 1) {
+                _state.update { it.copy(resendIn = s) }
+                delay(1_000)
+            }
+            _state.update { it.copy(resendIn = 0) }
+        }
+    }
 
     fun resendConfirmation() {
-        val email = _state.value.email
+        val s = _state.value
+        if (!s.isSignUp || !s.canResend || s.resendIn > 0 || s.loading) return
+        val email = s.email
         validateEmail(email)?.let { msg ->
             _state.update { it.copy(emailError = msg) }
             return
@@ -48,7 +75,10 @@ class AuthViewModel @Inject constructor(
         _state.update { it.copy(loading = true, error = null, info = null) }
         viewModelScope.launch {
             runCatching { auth.resendConfirmation(email) }
-                .onSuccess { _state.update { it.copy(loading = false, info = "Sent! Open the new link on this phone.") } }
+                .onSuccess {
+                    _state.update { it.copy(loading = false, info = "Sent again! Open the newest link on this phone.") }
+                    startCooldown()
+                }
                 .onFailure { e -> _state.update { it.copy(loading = false).withServerError(e) } }
         }
     }
@@ -77,17 +107,18 @@ class AuthViewModel @Inject constructor(
                     } else {
                         it.copy(
                             loading = false,
-                            isSignUp = false,
                             canResend = true,
-                            info = "Almost there! Open the confirmation link we emailed to ${s.email}, then sign in.",
+                            info = "Almost there! Open the confirmation link we emailed to ${s.email}. It signs you in.",
                         )
                     }
                 }
+                if (!signedIn) startCooldown()
             }.onFailure { e -> _state.update { it.copy(loading = false).withServerError(e) } }
         }
     }
 
     companion object {
+        const val RESEND_COOLDOWN_S = 60
         private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 
         fun validateEmail(email: String): String? = when {
@@ -111,7 +142,7 @@ class AuthViewModel @Inject constructor(
                 "invalid login credentials" in msg || "invalid_credentials" in msg ->
                     copy(passwordError = "Wrong email or password")
                 "email not confirmed" in msg || "email_not_confirmed" in msg ->
-                    copy(emailError = "Confirm your email first. Check your inbox, or resend the link below.", canResend = true)
+                    copy(emailError = "Confirm your email first. Open the link we emailed you.")
                 "already registered" in msg || "user_already_exists" in msg || "already been registered" in msg ->
                     copy(emailError = "There's already an account with this email. Sign in instead.")
                 "password should" in msg || "weak_password" in msg ->

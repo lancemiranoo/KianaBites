@@ -7,7 +7,7 @@ import com.kianabites.app.ui.auth.AuthViewModel.Companion.withServerError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class AuthValidationTest {
@@ -33,7 +33,7 @@ class AuthValidationTest {
         assertEquals("Wrong email or password", base.withServerError(Exception("Invalid login credentials")).passwordError)
         val unconfirmed = base.withServerError(Exception("Email not confirmed"))
         assertNotNull(unconfirmed.emailError)
-        assertTrue(unconfirmed.canResend)
+        assertFalse(unconfirmed.canResend) // resend lives on the create-account page only
         assertNotNull(base.withServerError(Exception("User already registered")).emailError)
         assertNotNull(base.withServerError(Exception("email rate limit exceeded")).error)
     }
