@@ -25,13 +25,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kianabites.app.R
+
+/**
+ * Decoded once per process and kept, so the loading screen doesn't wait on a fresh decode
+ * every time it appears (that wait was the blank screen before Kiana showed up).
+ */
+private var cached: ImageBitmap? = null
+
+@Composable
+private fun splashPainter(): BitmapPainter {
+    val res = LocalContext.current.resources
+    val bitmap = cached ?: BitmapFactory.decodeResource(res, R.drawable.mascot_eating).asImageBitmap().also { cached = it }
+    return remember(bitmap) { BitmapPainter(bitmap) }
+}
+
+/** Call early (e.g. from MainActivity) so the splash art is ready before the first frame. */
+fun preloadSplash(res: android.content.res.Resources) {
+    if (cached == null) cached = BitmapFactory.decodeResource(res, R.drawable.mascot_eating).asImageBitmap()
+}
 
 /** Kiana enjoying her fried chicken, bobbing gently while the app starts or finishes signing in. */
 @Composable
@@ -52,7 +75,7 @@ fun LoadingSplash(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
-            painter = painterResource(R.drawable.mascot_eating),
+            painter = splashPainter(),
             contentDescription = null,
             modifier = Modifier
                 .size(240.dp)

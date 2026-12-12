@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.kianabites.app.ui.components.preloadSplash
 import com.kianabites.app.ui.navigation.KianaBitesRoot
 import com.kianabites.app.ui.theme.KianaBitesTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -19,6 +20,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        preloadSplash(resources)
         handleAuthLink(intent)
         enableEdgeToEdge()
         setContent {
