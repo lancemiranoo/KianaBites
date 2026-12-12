@@ -195,7 +195,9 @@ class ScanViewModel @Inject constructor(
                 )
             }
             if (e !is ScanFailedException) {
-                return UserError.from(e, "scan this photo").let { ScanState.Failed(it.message, it.retryable) }
+                // Class names only (never messages, which can hold URLs and keys), so a screenshot shows what broke.
+                val chain = generateSequence(e) { it.cause }.take(3).joinToString(" < ") { it::class.java.simpleName }
+                return UserError.from(e, "scan this photo").let { ScanState.Failed(it.message, it.retryable, code = chain) }
             }
             val message = when (e.code) {
                 "NOT_FOUND" ->

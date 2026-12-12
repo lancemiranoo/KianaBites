@@ -13,6 +13,7 @@ import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.storage.Storage
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 object SupabaseConfig {
     /** The project URL with any copied API path (such as /rest/v1/) and trailing slashes removed. */
@@ -43,6 +44,8 @@ object SupabaseModule {
         supabaseUrl = SupabaseConfig.url.takeIf { SupabaseConfig.isConfigured } ?: "https://not-configured.supabase.co",
         supabaseKey = BuildConfig.SUPABASE_ANON_KEY.ifBlank { "not-configured" },
     ) {
+        // The default is 10 s; a Gemini photo estimate can take longer than that.
+        requestTimeout = 60.seconds
         install(Auth) {
             scheme = AuthLinks.SCHEME
             host = AuthLinks.HOST

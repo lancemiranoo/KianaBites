@@ -33,6 +33,13 @@ class UserErrorTest {
     }
 
     @Test
+    fun timeoutIsNotCalledOffline() {
+        val err = UserError.from(java.net.SocketTimeoutException("timeout"), "scan this photo")
+        assertEquals(UserError.Kind.TimedOut, err.kind)
+        assertTrue("took too long" in err.message)
+    }
+
+    @Test
     fun serverAndLimitErrors() {
         assertEquals(UserError.Kind.Server, UserError.from(Exception("HTTP 503 Service Unavailable"), "scan").kind)
         assertEquals(UserError.Kind.RateLimited, UserError.from(Exception("429 daily_limit"), "scan").kind)

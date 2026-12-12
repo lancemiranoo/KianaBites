@@ -45,6 +45,9 @@ data class MealScan(
     @SerialName("photo_path") val photoPath: String? = null,
 )
 
+/** The photo didn't reach Storage, so the AI was never asked. The cause says why. */
+class PhotoUploadException(cause: Throwable) : Exception("photo upload failed", cause)
+
 /** Thrown when today's 20 AI requests are used up. */
 class DailyLimitException : Exception("daily_limit")
 
@@ -66,7 +69,11 @@ class MealScanRepository @Inject constructor(private val supabase: SupabaseClien
         val userId = supabase.auth.currentUserOrNull()?.id ?: error("Not authenticated")
         val bytes = withContext(Dispatchers.Default) { shrink(photo) }
         val path = "$userId/${UUID.randomUUID()}.jpg"
-        supabase.storage.from(BUCKET).upload(path, bytes) { upsert = false }
+        try {
+            supabase.storage.from(BUCKET).upload(path, bytes) { upsert = false }
+        } catch (e: Exception) {
+            throw PhotoUploadException(e)
+        }
 
         val response = try {
             supabase.functions.invoke(function = FUNCTION, body = ScanRequest(path))

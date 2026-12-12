@@ -1,7 +1,6 @@
 package com.kianabites.app.data
 
 import java.io.IOException
-import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 /**
@@ -9,7 +8,7 @@ import java.net.UnknownHostException
  * supabase-kt puts the request URL and headers in it, so callers log it instead.
  */
 data class UserError(val message: String, val kind: Kind) {
-    enum class Kind { Offline, SignedOut, RateLimited, Server, Missing, Other }
+    enum class Kind { TimedOut, Offline, SignedOut, RateLimited, Server, Missing, Other }
 
     /** True when trying the same thing again soon could work. */
     val retryable: Boolean get() = kind != Kind.SignedOut && kind != Kind.Missing
@@ -20,7 +19,10 @@ data class UserError(val message: String, val kind: Kind) {
             val text = generateSequence(e) { it.cause }.joinToString(" ") { "${it::class.java.simpleName} ${it.message.orEmpty()}" }
             val lower = text.lowercase()
             return when {
-                e.isOffline() || "unable to resolve host" in lower || "failed to connect" in lower || "timeout" in lower ->
+                // A slow answer is not the same as no connection, so say which it was.
+                "timeout" in lower || "timed out" in lower ->
+                    UserError("Couldn't $action because the server took too long to answer. Try again.", Kind.TimedOut)
+                e.isOffline() || "unable to resolve host" in lower || "failed to connect" in lower ->
                     UserError("Couldn't $action. You seem to be offline, so check your connection and try again.", Kind.Offline)
                 "jwt" in lower || "401" in lower || "not authenticated" in lower || "refresh token" in lower ->
                     UserError("Couldn't $action because your sign-in expired. Sign out and sign in again.", Kind.SignedOut)
@@ -36,7 +38,7 @@ data class UserError(val message: String, val kind: Kind) {
 
         private fun Throwable.isOffline(): Boolean =
             generateSequence(this) { it.cause }.any {
-                it is UnknownHostException || it is SocketTimeoutException ||
+                it is UnknownHostException ||
                     (it is IOException && it.message.orEmpty().contains("connect", ignoreCase = true))
             }
     }
