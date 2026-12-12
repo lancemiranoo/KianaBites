@@ -48,7 +48,7 @@ class AuthRepository @Inject constructor(
 
     /** Sends the sign-up confirmation email again, for when the first link expired. */
     suspend fun resendConfirmation(email: String) {
-        supabase.auth.resendEmail(OtpType.Email.SIGNUP, email)
+        supabase.auth.resendEmail(OtpType.Email.SIGNUP, email, redirectUrl = AuthLinks.REDIRECT_URL)
     }
 
     suspend fun signOut() {
