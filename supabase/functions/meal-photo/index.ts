@@ -46,6 +46,10 @@ const SCHEMA = {
 };
 
 const PROMPT = `You are a nutrition assistant estimating a meal from a photo for a personal calorie log.
+The user is in the Philippines, so expect Filipino and other Asian dishes as well as Western food.
+Name dishes the way a local would (for example siomai, lumpia, adobo, sinigang, pancit, longganisa,
+tapsilog, dumplings, ramen), and count pieces when food comes in pieces (for example "6 pieces siomai").
+Include sauces, dips and rice served alongside, such as soy-calamansi sauce, chili garlic oil or a cup of rice.
 List every distinct food or drink you can see, with your best estimate of the portion in grams,
 calories, protein, carbs and fat for that whole portion. Use typical recipes and cooking methods
 (for example, account for oil in fried food). If something is hidden or unclear, make a sensible

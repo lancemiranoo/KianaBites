@@ -92,6 +92,14 @@ fun ScanScreen(
             }
             is ScanState.Review -> ReviewStep(s, meal, viewModel)
             is ScanState.Failed -> Centered(MascotMood.Sad, s.message) {
+                s.code?.let {
+                    Text(
+                        "Error code: $it",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (s.retry) Button(onClick = viewModel::retry) { Text("Try again") }
                     OutlinedButton(onClick = viewModel::retake) { Text("Retake photo") }

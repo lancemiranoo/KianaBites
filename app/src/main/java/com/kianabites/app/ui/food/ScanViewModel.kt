@@ -13,6 +13,7 @@ import com.kianabites.app.data.food.FoodRepository
 import com.kianabites.app.data.food.MealScanRepository
 import com.kianabites.app.data.food.MealType
 import com.kianabites.app.data.food.NewMeal
+import com.kianabites.app.data.food.ScanFailedException
 import com.kianabites.app.data.food.ScannedItem
 import com.kianabites.app.ui.navigation.ScanMealRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -61,7 +62,7 @@ sealed interface ScanState {
         val saving: Boolean = false,
     ) : ScanState
     /** [retry] is false when trying the same photo again won't help (e.g. the daily limit). */
-    data class Failed(val message: String, val retry: Boolean) : ScanState
+    data class Failed(val message: String, val retry: Boolean, val code: String? = null) : ScanState
 }
 
 @HiltViewModel
@@ -187,27 +188,29 @@ class ScanViewModel @Inject constructor(
         const val TAG = "KianaBites"
 
         fun explain(e: Throwable): ScanState.Failed {
-            val text = e.message.orEmpty()
-            return when {
-                e is DailyLimitException -> ScanState.Failed(
+            if (e is DailyLimitException) {
+                return ScanState.Failed(
                     "You've used today's 20 AI scans. They reset at midnight UTC. You can still search or quick add.",
                     retry = false,
                 )
-                "not_configured" in text -> ScanState.Failed(
-                    "The photo scan isn't switched on yet. Set GEMINI_API_KEY for the meal-photo function in Supabase.",
-                    retry = false,
-                )
-                "ai_bad_output" in text || "ai_failed" in text -> ScanState.Failed(
-                    "I couldn't make sense of that photo. Try again, or take one with the whole plate in view.",
-                    retry = true,
-                )
-                "ai_busy" in text -> ScanState.Failed("The AI is busy right now. Try again in a minute.", retry = true)
-                "404" in text && "photo_not_found" !in text -> ScanState.Failed(
-                    "The meal-photo function isn't deployed yet. Deploy it from supabase/functions, then try again.",
-                    retry = true,
-                )
-                else -> UserError.from(e, "scan this photo").let { ScanState.Failed(it.message, it.retryable) }
             }
+            if (e !is ScanFailedException) {
+                return UserError.from(e, "scan this photo").let { ScanState.Failed(it.message, it.retryable) }
+            }
+            val message = when (e.code) {
+                "NOT_FOUND" ->
+                    "The scan isn't set up on Supabase yet. Deploy the meal-photo Edge Function, then try again."
+                "not_configured" ->
+                    "The scan needs its Gemini key. Add GEMINI_API_KEY under Edge Functions, Secrets in Supabase."
+                "ai_bad_output", "ai_failed" ->
+                    "I couldn't make sense of that photo. Try again, or take one with the whole plate in view."
+                "ai_busy" -> "The AI is busy right now. Try again in a minute."
+                "photo_not_found" -> "The photo didn't finish uploading. Try again."
+                "not_authenticated" -> "Your sign-in expired. Sign out and sign in again."
+                else -> "The scan didn't work this time. Try again in a moment."
+            }
+            // The code is shown small under the message so a screenshot says exactly what failed.
+            return ScanState.Failed(message, retry = e.code != "not_authenticated", code = "${e.status} ${e.code}")
         }
     }
 }

@@ -8,7 +8,9 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.storage.storage
+import io.github.jan.supabase.exceptions.RestException
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -47,6 +49,12 @@ data class MealScan(
 class DailyLimitException : Exception("daily_limit")
 
 /**
+ * The scan function answered with an error. [code] is its error code (for example `not_configured`
+ * or `ai_failed`), or Supabase's own code such as `NOT_FOUND` when the function isn't deployed.
+ */
+class ScanFailedException(val code: String, val status: Int) : Exception("scan failed: $status $code")
+
+/**
  * Meal photo scan: shrink the photo, upload it to the private `meal-photos` bucket under the
  * user's folder, then ask the `meal-photo` Edge Function (which calls Gemini Flash) what's in it.
  * No AI key lives in the app; the function holds it as a Supabase secret.
@@ -62,20 +70,31 @@ class MealScanRepository @Inject constructor(private val supabase: SupabaseClien
 
         val response = try {
             supabase.functions.invoke(function = FUNCTION, body = ScanRequest(path))
-        } catch (e: Exception) {
-            if ("daily_limit" in e.message.orEmpty()) throw DailyLimitException()
-            throw e
+        } catch (e: RestException) {
+            // supabase-kt throws for most non-2xx answers; the message holds the body.
+            throw failure(e.statusCode, e.message.orEmpty())
         }
-        val result = json.decodeFromString<MealScan>(response.bodyAsText())
+        val body = response.bodyAsText()
+        if (!response.status.isSuccess()) throw failure(response.status.value, body)
+        val result = json.decodeFromString<MealScan>(body)
         return result.copy(photoPath = path)
     }
 
     @Serializable
     private data class ScanRequest(val path: String)
 
+    private fun failure(status: Int, text: String): Exception {
+        val code = CODES.firstOrNull { it in text } ?: if (status == 404) "NOT_FOUND" else "http_$status"
+        return if (code == "daily_limit") DailyLimitException() else ScanFailedException(code, status)
+    }
+
     companion object {
         const val BUCKET = "meal-photos"
         const val FUNCTION = "meal-photo"
+        private val CODES = listOf(
+            "daily_limit", "not_configured", "ai_busy", "ai_failed", "ai_bad_output", "photo_not_found",
+            "not_authenticated", "forbidden_path", "usage_lookup_failed", "NOT_FOUND",
+        )
         private const val MAX_SIDE = 1024
         private val json = Json { ignoreUnknownKeys = true }
 
