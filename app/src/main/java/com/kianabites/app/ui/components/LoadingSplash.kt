@@ -40,7 +40,7 @@ fun preloadSplash(res: Resources) {
 
 /**
  * Kiana eating fried chicken, drawn exactly like Android 12+'s launch splash (res/drawable/splash_icon.xml):
- * centred on the full screen, 288 dp with a 16% inset, inside a 192 dp circle. The system splash hands
+ * centred on the full screen, 240 dp with a 16% inset, inside a 160 dp circle. The system splash hands
  * over to this without any visible change.
  */
 @Composable
@@ -55,9 +55,9 @@ fun LoadingSplash(modifier: Modifier = Modifier) {
             .semantics { contentDescription = "Loading" },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(192.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
-            // 288 dp minus a 16% inset on each side.
-            Image(painter, contentDescription = null, modifier = Modifier.requiredSize(288.dp * 0.68f))
+        Box(Modifier.size(160.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
+            // 240 dp minus a 16% inset on each side.
+            Image(painter, contentDescription = null, modifier = Modifier.requiredSize(240.dp * 0.68f))
         }
     }
 }

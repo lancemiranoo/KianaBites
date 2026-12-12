@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android shows this at 288 dp, masked to a 192 dp circle. LoadingSplash draws the same size and mask. -->
+<!-- With an icon background colour set, Android shows this at 240 dp, masked to a 160 dp circle. LoadingSplash draws the same size and mask. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/mascot_eating"
     android:inset="16%" />
