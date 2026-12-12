@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object WorkoutsRoute
 @Serializable data object CoachRoute
 @Serializable data object ProfileRoute
+@Serializable data object EditProfileRoute
 
 enum class TopLevelDestination(val route: Any, val label: String, @DrawableRes val icon: Int) {
     Today(TodayRoute, "Today", R.drawable.ic_today),

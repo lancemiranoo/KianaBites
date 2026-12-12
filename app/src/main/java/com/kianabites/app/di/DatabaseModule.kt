@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.kianabites.app.data.local.AppDatabase
 import com.kianabites.app.data.local.MealEntryDao
+import com.kianabites.app.data.local.ProfileDao
 import com.kianabites.app.data.local.WorkoutDao
 import dagger.Module
 import dagger.Provides
@@ -26,4 +27,7 @@ object DatabaseModule {
 
     @Provides
     fun provideWorkoutDao(db: AppDatabase): WorkoutDao = db.workoutDao()
+
+    @Provides
+    fun provideProfileDao(db: AppDatabase): ProfileDao = db.profileDao()
 }

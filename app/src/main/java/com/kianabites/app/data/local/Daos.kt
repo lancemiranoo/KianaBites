@@ -51,3 +51,18 @@ interface WorkoutDao {
     @Query("SELECT * FROM exercise_sets WHERE workoutId = :workoutId AND deleted = 0 ORDER BY setIndex")
     fun observeSets(workoutId: String): Flow<List<ExerciseSetEntity>>
 }
+
+@Dao
+interface ProfileDao {
+    @Query("SELECT * FROM profile LIMIT 1")
+    fun observe(): Flow<ProfileEntity?>
+
+    @Query("SELECT * FROM profile LIMIT 1")
+    suspend fun get(): ProfileEntity?
+
+    @Upsert
+    suspend fun upsert(profile: ProfileEntity)
+
+    @Query("DELETE FROM profile")
+    suspend fun clear()
+}

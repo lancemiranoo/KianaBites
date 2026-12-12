@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.local.DailyTotals
 import com.kianabites.app.data.local.MealEntryDao
+import com.kianabites.app.data.profile.ProfileRepository
+import com.kianabites.app.data.profile.Targets
 import com.kianabites.app.ui.components.DayBar
 import com.kianabites.app.ui.mascot.Mascot
 import com.kianabites.app.ui.mascot.MascotMood
@@ -20,34 +22,44 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
-/** What the Today hero can show. Targets are placeholders until onboarding (Phase 2) calculates real ones. */
-enum class Metric(val label: String, val unit: String, val target: Double, val pick: (DailyTotals) -> Double) {
-    Calories("Calories", "kcal", 2000.0, DailyTotals::calories),
-    Protein("Protein", "g", 150.0, DailyTotals::proteinG),
-    Carbs("Carbs", "g", 200.0, DailyTotals::carbsG),
-    Fat("Fat", "g", 65.0, DailyTotals::fatG),
+/** What the Today hero can show, and which daily target each one is measured against. */
+enum class Metric(
+    val label: String,
+    val unit: String,
+    val pick: (DailyTotals) -> Double,
+    val targetOf: (Targets) -> Int,
+) {
+    Calories("Calories", "kcal", DailyTotals::calories, Targets::calories),
+    Protein("Protein", "g", DailyTotals::proteinG, Targets::proteinG),
+    Carbs("Carbs", "g", DailyTotals::carbsG, Targets::carbsG),
+    Fat("Fat", "g", DailyTotals::fatG, Targets::fatG),
 }
 
 data class TodayUiState(
     val metric: Metric = Metric.Calories,
     val eaten: Double = 0.0,
+    val target: Int = Targets.Default.calories,
     val mood: MascotMood = MascotMood.ThumbsUp,
     val insight: String = "",
     val week: List<DayBar> = emptyList(),
 ) {
-    val left: Int get() = (metric.target - eaten).roundToInt()
+    val left: Int get() = (target - eaten).roundToInt()
 }
 
 @HiltViewModel
-class TodayViewModel @Inject constructor(mealDao: MealEntryDao) : ViewModel() {
+class TodayViewModel @Inject constructor(
+    mealDao: MealEntryDao,
+    profiles: ProfileRepository,
+) : ViewModel() {
 
     private val selected = MutableStateFlow(Metric.Calories)
     private val today = LocalDate.now()
 
     val state: StateFlow<TodayUiState> = combine(
         mealDao.observeDailyTotals(today.minusDays(6).toString(), today.toString()),
+        profiles.targets,
         selected,
-    ) { totals, metric -> build(totals, metric, today, LocalTime.now().hour) }
+    ) { totals, targets, metric -> build(totals, targets, metric, today, LocalTime.now().hour) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 
     fun select(metric: Metric) {
@@ -55,27 +67,36 @@ class TodayViewModel @Inject constructor(mealDao: MealEntryDao) : ViewModel() {
     }
 
     companion object {
-        fun build(totals: List<DailyTotals>, metric: Metric, today: LocalDate, hour: Int): TodayUiState {
+        fun build(
+            totals: List<DailyTotals>,
+            targets: Targets,
+            metric: Metric,
+            today: LocalDate,
+            hour: Int,
+        ): TodayUiState {
             val byDate = totals.associateBy { it.date }
             val todays = byDate[today.toString()]
             val eaten = todays?.let(metric.pick) ?: 0.0
             val calories = todays?.calories ?: 0.0
+            val target = metric.targetOf(targets)
+            val calorieTarget = targets.calories.toDouble()
 
-            val daytime = if (calories > 0) Mascot.moodForCalories(calories, Metric.Calories.target) else MascotMood.ThumbsUp
+            val daytime = if (calories > 0) Mascot.moodForCalories(calories, calorieTarget) else MascotMood.ThumbsUp
             val week = (6 downTo 0).map { back ->
                 val day = today.minusDays(back.toLong())
                 val value = byDate[day.toString()]?.let(metric.pick) ?: 0.0
                 DayBar(
                     dayLetter = day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                    fraction = (value / metric.target).toFloat(),
+                    fraction = if (target > 0) (value / target).toFloat() else 0f,
                     isToday = back == 0,
                 )
             }
             return TodayUiState(
                 metric = metric,
                 eaten = eaten,
+                target = target,
                 mood = Mascot.moodForHour(hour, daytime),
-                insight = Mascot.insight(calories, Metric.Calories.target, hour),
+                insight = Mascot.insight(calories, calorieTarget, hour),
                 week = week,
             )
         }

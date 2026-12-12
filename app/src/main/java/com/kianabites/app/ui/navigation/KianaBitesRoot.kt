@@ -31,7 +31,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.kianabites.app.data.auth.SessionState
+import androidx.compose.material3.Button
+import androidx.compose.ui.text.style.TextAlign
+import com.kianabites.app.ui.profile.EditProfileScreen
+import com.kianabites.app.ui.profile.OnboardingScreen
 import com.kianabites.app.ui.auth.AuthScreen
 import com.kianabites.app.ui.screens.CoachScreen
 import com.kianabites.app.ui.screens.FoodScreen
@@ -41,21 +44,32 @@ import com.kianabites.app.ui.screens.WorkoutsScreen
 
 @Composable
 fun KianaBitesRoot(viewModel: RootViewModel = hiltViewModel()) {
-    val session by viewModel.session.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize()) {
-        when (session) {
-            SessionState.Loading -> Column(
-                Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                MascotImage(MascotMood.Thinking, Modifier.size(160.dp))
-                Spacer(Modifier.height(16.dp))
-                CircularProgressIndicator()
+        when (val s = state) {
+            AppState.Loading -> CenteredMascot(MascotMood.Thinking) { CircularProgressIndicator() }
+            AppState.SignedOut -> AuthScreen()
+            AppState.Onboarding -> OnboardingScreen()
+            AppState.Ready -> MainShell()
+            is AppState.Error -> CenteredMascot(MascotMood.Sad) {
+                Text(s.message, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = viewModel::refresh) { Text("Try again") }
             }
-            SessionState.SignedOut -> AuthScreen()
-            SessionState.SignedIn -> MainShell()
         }
+    }
+}
+
+@Composable
+private fun CenteredMascot(mood: MascotMood, below: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MascotImage(mood, Modifier.size(160.dp))
+        Spacer(Modifier.height(16.dp))
+        below()
     }
 }
 
@@ -95,7 +109,8 @@ private fun MainShell() {
             composable<FoodRoute> { FoodScreen() }
             composable<WorkoutsRoute> { WorkoutsScreen() }
             composable<CoachRoute> { CoachScreen() }
-            composable<ProfileRoute> { ProfileScreen() }
+            composable<ProfileRoute> { ProfileScreen(onEdit = { navController.navigate(EditProfileRoute) }) }
+            composable<EditProfileRoute> { EditProfileScreen(onDone = { navController.popBackStack() }) }
         }
     }
 }

@@ -66,3 +66,26 @@ data class ExerciseSetEntity(
     val deleted: Boolean = false,
     val synced: Boolean = false,
 )
+
+/**
+ * The signed-in user's profile and current targets, cached so Today works offline.
+ * One row at most; cleared on sign-out.
+ */
+@Entity(tableName = "profile")
+data class ProfileEntity(
+    @PrimaryKey val userId: String,
+    val username: String?,
+    val sex: String?,
+    val birthDate: String?,
+    val heightCm: Double?,
+    val weightKg: Double?,
+    val activityLevel: String?,
+    val goalType: String?,
+    val targetWeightKg: Double?,
+    val onboarded: Boolean,
+    val calories: Int?,
+    val proteinG: Int?,
+    val carbsG: Int?,
+    val fatG: Int?,
+    val waterMl: Int?,
+)
