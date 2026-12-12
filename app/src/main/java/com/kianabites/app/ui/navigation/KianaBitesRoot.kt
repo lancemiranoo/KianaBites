@@ -10,6 +10,7 @@ import com.kianabites.app.ui.mascot.MascotImage
 import com.kianabites.app.ui.mascot.MascotMood
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -86,7 +87,9 @@ private fun MainShell() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            // Only the five tabs show the bar; add-food, scan and edit-profile get the full height.
+            val onTab = TopLevelDestination.entries.any { d -> currentDestination?.hasRoute(d.route::class) == true }
+            if (onTab) NavigationBar {
                 TopLevelDestination.entries.forEach { dest ->
                     val selected = currentDestination?.hierarchy?.any { it.hasRoute(dest.route::class) } == true
                     NavigationBarItem(
@@ -108,7 +111,8 @@ private fun MainShell() {
         NavHost(
             navController = navController,
             startDestination = TodayRoute,
-            modifier = Modifier.padding(padding),
+            // Consuming the bars' insets stops imePadding() below from adding them a second time.
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable<TodayRoute> { TodayScreen() }
             composable<FoodRoute> {

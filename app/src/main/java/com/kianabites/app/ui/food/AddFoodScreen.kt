@@ -3,6 +3,7 @@ package com.kianabites.app.ui.food
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,6 +73,8 @@ fun AddFoodScreen(
 
     Column(Modifier.fillMaxSize().imePadding()) {
         TopAppBar(
+            // The app's Scaffold already pads for the status bar.
+            windowInsets = WindowInsets(0, 0, 0, 0),
             title = { Text("Add to ${meal.label.lowercase()} · ${dayLabel(viewModel.date)}") },
             navigationIcon = {
                 IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
@@ -267,11 +270,17 @@ private fun PortionDialog(food: FoodResult, onDismiss: () -> Unit, onAdd: (Doubl
 @Composable
 private fun Hint(mood: MascotMood, text: String) {
     Column(
-        Modifier.fillMaxWidth().padding(32.dp),
+        // Scrolls rather than clips when the keyboard leaves little room.
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         MascotImage(mood, Modifier.size(120.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
     }
 }
