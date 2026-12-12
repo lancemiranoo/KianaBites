@@ -2,6 +2,7 @@ package com.kianabites.app.ui.navigation
 
 import android.util.Log
 import com.kianabites.app.data.UserError
+import com.kianabites.app.data.food.FoodRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.auth.AuthRepository
@@ -32,6 +33,7 @@ private enum class Fetch { Idle, Running, Done, Failed }
 class RootViewModel @Inject constructor(
     private val auth: AuthRepository,
     private val profiles: ProfileRepository,
+    private val food: FoodRepository,
 ) : ViewModel() {
 
     private val fetch = MutableStateFlow(Fetch.Idle)
@@ -41,10 +43,14 @@ class RootViewModel @Inject constructor(
         viewModelScope.launch {
             auth.sessionState.distinctUntilChanged().collect { session ->
                 when (session) {
-                    SessionState.SignedIn -> refresh()
+                    SessionState.SignedIn -> {
+                        refresh()
+                        food.syncSoon() // push meals logged while offline
+                    }
                     SessionState.SignedOut -> {
                         fetch.value = Fetch.Idle
                         profiles.clearLocal()
+                        food.clearLocal() // the next account must not see these meals
                     }
                     SessionState.Loading -> Unit
                 }

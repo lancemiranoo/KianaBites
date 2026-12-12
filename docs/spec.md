@@ -24,10 +24,11 @@ Cut from v1: social features, meal plans, recipes import, wearables beyond Healt
 ## 2. AI choices
 
 - **Features: both meal photo logging and coach chat (default).** Photo logging is the headline feature; the coach is cheap to add once the Edge Function proxy exists.
-- **Provider: Anthropic Claude (default).** Called only from Supabase Edge Functions (`meal-photo`, `coach-chat`); the API key is a Supabase secret and never ships in the app.
-  - Meal photo: a Sonnet-class vision model, structured JSON output.
-  - Coach chat: a Haiku-class model with streaming.
-  - Check current per-token pricing on the Anthropic pricing page before Phase 3. A meal photo (one image plus a short prompt and a ~300-token JSON reply) costs on the order of a cent or two; coach turns cost less.
+- **Provider: Google Gemini Flash (Lance's choice, Dec 12 2026).** Called only from Supabase Edge Functions (`meal-photo`, `coach-chat`) through the Gemini Interactions API; the `GEMINI_API_KEY` is a Supabase secret and never ships in the app.
+  - Model: `gemini-3.8-flash`, the newest stable Flash model in Google AI Studio as of Dec 2026, on the free tier. It can be changed without a redeploy by setting the `GEMINI_MODEL` secret.
+  - Meal photo: one image plus a prompt, structured JSON output (items with portion, grams, kcal, protein, carbs, fat, plus a note).
+  - Coach chat: the same Flash model.
+  - Photos are taken in the app with CameraX, shrunk to 1024 px, and uploaded to the private `meal-photos` bucket before the function reads them.
 - **Daily limit:** 20 AI requests per user per day, counted in the `ai_usage` table and enforced inside the Edge Function.
 
 ## 3. Offline

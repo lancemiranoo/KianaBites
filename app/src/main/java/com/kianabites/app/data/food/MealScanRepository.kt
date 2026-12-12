@@ -1,0 +1,111 @@
+package com.kianabites.app.data.food
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import androidx.exifinterface.media.ExifInterface
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.functions.functions
+import io.github.jan.supabase.storage.storage
+import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.max
+
+/** One food Kiana spotted in a photo. Nutrition is for the whole portion shown. */
+@Serializable
+data class ScannedItem(
+    val name: String,
+    val portion: String,
+    val grams: Double,
+    val calories: Double,
+    @SerialName("protein_g") val proteinG: Double,
+    @SerialName("carbs_g") val carbsG: Double,
+    @SerialName("fat_g") val fatG: Double,
+)
+
+@Serializable
+data class MealScan(
+    val items: List<ScannedItem>,
+    val note: String? = null,
+    /** AI requests left today, as the server counts them. */
+    val remaining: Int? = null,
+    /** Storage path of the uploaded photo, so logged entries can point at it. */
+    @SerialName("photo_path") val photoPath: String? = null,
+)
+
+/** Thrown when today's 20 AI requests are used up. */
+class DailyLimitException : Exception("daily_limit")
+
+/**
+ * Meal photo scan: shrink the photo, upload it to the private `meal-photos` bucket under the
+ * user's folder, then ask the `meal-photo` Edge Function (which calls Gemini Flash) what's in it.
+ * No AI key lives in the app; the function holds it as a Supabase secret.
+ */
+@Singleton
+class MealScanRepository @Inject constructor(private val supabase: SupabaseClient) {
+
+    suspend fun scan(photo: File): MealScan {
+        val userId = supabase.auth.currentUserOrNull()?.id ?: error("Not authenticated")
+        val bytes = withContext(Dispatchers.Default) { shrink(photo) }
+        val path = "$userId/${UUID.randomUUID()}.jpg"
+        supabase.storage.from(BUCKET).upload(path, bytes) { upsert = false }
+
+        val response = try {
+            supabase.functions.invoke(function = FUNCTION, body = ScanRequest(path))
+        } catch (e: Exception) {
+            if ("daily_limit" in e.message.orEmpty()) throw DailyLimitException()
+            throw e
+        }
+        val result = json.decodeFromString<MealScan>(response.bodyAsText())
+        return result.copy(photoPath = path)
+    }
+
+    @Serializable
+    private data class ScanRequest(val path: String)
+
+    companion object {
+        const val BUCKET = "meal-photos"
+        const val FUNCTION = "meal-photo"
+        private const val MAX_SIDE = 1024
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /** Downscales to at most 1024 px on the long side, fixes rotation, and re-encodes as JPEG. */
+        fun shrink(file: File): ByteArray {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, bounds)
+            var sample = 1
+            while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
+            val decoded = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: error("Couldn't read the photo")
+            val scale = MAX_SIDE.toFloat() / max(decoded.width, decoded.height)
+            val matrix = Matrix().apply {
+                if (scale < 1f) postScale(scale, scale)
+                postRotate(rotationOf(file))
+            }
+            val bitmap = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            return ByteArrayOutputStream().use { out ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 82, out)
+                out.toByteArray()
+            }
+        }
+
+        private fun rotationOf(file: File): Float = when (
+            ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        ) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> 0f
+        }
+    }
+}

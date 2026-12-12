@@ -24,6 +24,32 @@ interface MealEntryDao {
 
     @Query("SELECT * FROM meal_entries WHERE synced = 0")
     suspend fun unsynced(): List<MealEntryEntity>
+
+    @Query("SELECT COUNT(*) FROM meal_entries WHERE synced = 0")
+    fun observeUnsyncedCount(): Flow<Int>
+
+    @Query("SELECT * FROM meal_entries WHERE id = :id")
+    suspend fun get(id: String): MealEntryEntity?
+
+    /** Marks a pushed row synced, unless it was edited again while the push was running. */
+    @Query("UPDATE meal_entries SET synced = 1 WHERE id = :id AND updatedAt = :updatedAt")
+    suspend fun markSynced(id: String, updatedAt: Long)
+
+    /** The most recent distinct foods, for one-tap re-logging. */
+    @Query(
+        """
+        SELECT * FROM meal_entries WHERE deleted = 0 AND id IN (
+            SELECT id FROM meal_entries WHERE deleted = 0 GROUP BY lower(foodName) HAVING updatedAt = MAX(updatedAt)
+        ) ORDER BY updatedAt DESC LIMIT :limit
+        """,
+    )
+    fun observeRecent(limit: Int = 12): Flow<List<MealEntryEntity>>
+
+    @Upsert
+    suspend fun upsertAll(entries: List<MealEntryEntity>)
+
+    @Query("DELETE FROM meal_entries")
+    suspend fun clear()
 }
 
 data class DailyTotals(

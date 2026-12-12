@@ -17,7 +17,7 @@ KianaBites is an Android app for tracking meals and workouts. Its AI logs meals 
 | Food data | USDA FoodData Central, Open Food Facts | Free nutrition lookups and barcodes |
 | Camera and barcodes | CameraX + ML Kit barcode scanning | On-device, free |
 | Activity data | Health Connect | Steps and workouts from other apps and watches |
-| AI | A vision-capable model (for example Claude) called from an Edge Function | Meal photo estimates and coach chat; the key never ships in the app |
+| AI | A vision-capable model (Gemini Flash) called from an Edge Function | Meal photo estimates and coach chat; the key never ships in the app |
 
 ### Architecture
 
@@ -54,7 +54,7 @@ Phase 0 decides exactly what v1 does, so later phases don't change direction hal
 
 - [x] List the v1 features and cut anything not needed for daily use (draft list below)
 - [x] Pick the AI features for v1: meal photo logging, a coach chat, or both
-- [ ] Choose the AI provider and check its pricing per request
+- [x] Choose the AI provider and check its pricing per request (Gemini Flash, free tier)
 - [ ] Sketch the main screens: onboarding, today's dashboard, food log, workout log, coach, profile
 - [x] Define the data model: profiles, goals, foods, meal entries, workouts, exercise sets, chat messages
 - [x] Decide the mascot direction and app colors
@@ -83,15 +83,15 @@ Phase 1 gives you an app that installs on your phone, signs you in, and talks to
 Phase 2 makes the app useful every day without any AI.
 
 - [x] Onboarding: collect height, weight, age, sex and activity level, then calculate calorie and macro targets (Mifflin-St Jeor formula)
-- [ ] Food search against USDA FoodData Central, with portion sizes
+- [x] Food search with portion sizes (Open Food Facts, no key needed; USDA can come later), plus quick add and recent foods
 - [ ] Barcode scanning with CameraX and ML Kit, looked up in Open Food Facts
-- [ ] Meal log by day and meal (breakfast, lunch, dinner, snacks), with edit and delete
+- [x] Meal log by day and meal (breakfast, lunch, dinner, snacks), with edit and delete
 - [ ] Custom foods and saved meals for things you eat often
 - [ ] Workout log: exercises, sets, reps and weight, plus cardio by time and distance
 - [ ] Read steps and workouts from Health Connect
 - [ ] Today dashboard: calories left, macro rings, water, steps
 - [ ] Weekly trends: weight and calorie charts (Vico library)
-- [ ] Save to Room first and sync to Supabase in the background (skip if v1 is online-only)
+- [x] Save to Room first and sync to Supabase in the background (meals done; workouts next)
 
 **Done when** you have used it for a full week to log real meals and workouts.
 
@@ -99,10 +99,10 @@ Phase 2 makes the app useful every day without any AI.
 
 Phase 3 adds the AI and the mascot. Every AI call goes through a Supabase Edge Function so the API key stays on the server.
 
-- [ ] Edge Function that takes a meal photo from Supabase Storage and returns foods, portions and estimated calories and macros as JSON
-- [ ] Review screen so the user confirms or corrects the AI estimate before it is logged
+- [x] Edge Function that takes a meal photo from Supabase Storage and returns foods, portions and estimated calories and macros as JSON
+- [x] Review screen so the user confirms or corrects the AI estimate before it is logged
 - [ ] Coach chat Edge Function that reads the user's recent logs and goals and gives advice, with streaming replies
-- [ ] Daily request limit per user to keep AI costs predictable
+- [x] Daily request limit per user to keep AI costs predictable
 - [ ] Mascot art: app icon, onboarding, empty states and coach avatar
 - [ ] Mascot moments: greetings, streak celebrations and gentle reminders
 

@@ -11,6 +11,12 @@ import kotlinx.serialization.Serializable
 @Serializable data object ProfileRoute
 @Serializable data object EditProfileRoute
 
+/** Add a food to [meal] (MealType.db) on [date] (ISO yyyy-MM-dd). */
+@Serializable data class AddFoodRoute(val date: String, val meal: String)
+
+/** Take a meal photo and let Kiana estimate it, then log to [meal] on [date]. */
+@Serializable data class ScanMealRoute(val date: String, val meal: String)
+
 enum class TopLevelDestination(val route: Any, val label: String, @DrawableRes val icon: Int) {
     Today(TodayRoute, "Today", R.drawable.ic_today),
     Food(FoodRoute, "Food", R.drawable.ic_food),

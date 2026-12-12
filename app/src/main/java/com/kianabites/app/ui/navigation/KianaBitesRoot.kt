@@ -38,7 +38,10 @@ import com.kianabites.app.ui.profile.EditProfileScreen
 import com.kianabites.app.ui.profile.OnboardingScreen
 import com.kianabites.app.ui.auth.AuthScreen
 import com.kianabites.app.ui.screens.CoachScreen
-import com.kianabites.app.ui.screens.FoodScreen
+import com.kianabites.app.ui.food.AddFoodScreen
+import com.kianabites.app.ui.food.FoodScreen
+import com.kianabites.app.ui.food.ScanScreen
+import androidx.navigation.toRoute
 import com.kianabites.app.ui.screens.ProfileScreen
 import com.kianabites.app.ui.today.TodayScreen
 import com.kianabites.app.ui.screens.WorkoutsScreen
@@ -108,7 +111,34 @@ private fun MainShell() {
             modifier = Modifier.padding(padding),
         ) {
             composable<TodayRoute> { TodayScreen() }
-            composable<FoodRoute> { FoodScreen() }
+            composable<FoodRoute> {
+                FoodScreen(
+                    onAdd = { date, meal -> navController.navigate(AddFoodRoute(date.toString(), meal.db)) },
+                    onScan = { date, meal -> navController.navigate(ScanMealRoute(date.toString(), meal.db)) },
+                )
+            }
+            composable<AddFoodRoute> { entry ->
+                val route = entry.toRoute<AddFoodRoute>()
+                AddFoodScreen(
+                    onBack = { navController.popBackStack() },
+                    onScan = {
+                        navController.navigate(ScanMealRoute(route.date, route.meal)) {
+                            popUpTo<AddFoodRoute> { inclusive = true }
+                        }
+                    },
+                )
+            }
+            composable<ScanMealRoute> { entry ->
+                val route = entry.toRoute<ScanMealRoute>()
+                ScanScreen(
+                    onBack = { navController.popBackStack() },
+                    onSearchInstead = {
+                        navController.navigate(AddFoodRoute(route.date, route.meal)) {
+                            popUpTo<ScanMealRoute> { inclusive = true }
+                        }
+                    },
+                )
+            }
             composable<WorkoutsRoute> { WorkoutsScreen() }
             composable<CoachRoute> { CoachScreen() }
             composable<ProfileRoute> { ProfileScreen(onEdit = { navController.navigate(EditProfileRoute) }) }

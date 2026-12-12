@@ -22,6 +22,29 @@ Kotlin, Jetpack Compose (Material 3), Hilt, Navigation Compose, Room, kotlinx.se
 
 Without keys the app still builds and launches; the sign-in screen says Supabase isn't configured.
 
+Run every file in `supabase/migrations` in date order. Each schema change gets a new file.
+
+## Meal photo scan (Gemini)
+
+The scan uploads the photo to the private `meal-photos` bucket and calls the `meal-photo` Edge Function ([`supabase/functions/meal-photo/index.ts`](supabase/functions/meal-photo/index.ts)), which asks Gemini Flash for the foods and macros. The Gemini key lives only in Supabase.
+
+1. Get a free key at [Google AI Studio](https://aistudio.google.com/apikey): **Create API key**.
+2. Deploy the function, with either option:
+   - **Dashboard:** Edge Functions → **Deploy a new function** → **Via Editor**, name it `meal-photo`, paste `index.ts`, and deploy. Then Edge Functions → **Secrets** → add `GEMINI_API_KEY`.
+   - **CLI** (Node is enough, no install):
+
+     ```powershell
+     npx supabase login
+     npx supabase link --project-ref <your-project-ref>
+     npx supabase secrets set GEMINI_API_KEY=<your key>
+     npx supabase functions deploy meal-photo --use-api
+     ```
+
+   The project ref is the part before `.supabase.co` in your project URL.
+3. Optional: set a `GEMINI_MODEL` secret to switch models without redeploying. The default is `gemini-3.8-flash`.
+
+Each user gets 20 AI requests a day, counted in `ai_usage`.
+
 ## CI
 
 GitHub Actions builds the debug APK and runs unit tests on every push. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` as repository secrets if you want CI builds that can sign in.

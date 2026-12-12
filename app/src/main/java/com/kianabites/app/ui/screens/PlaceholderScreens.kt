@@ -15,7 +15,6 @@ import com.kianabites.app.ui.components.MascotHero
 import com.kianabites.app.ui.components.TabPage
 import com.kianabites.app.ui.mascot.Mascot
 import com.kianabites.app.ui.mascot.MascotMood
-import com.kianabites.app.ui.today.TodayViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,31 +25,7 @@ import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
-/** Food, Workouts and Coach tabs: the hero header is live, the content below arrives in Phase 2 and 3. */
-@Composable
-fun FoodScreen(today: TodayViewModel = hiltViewModel()) {
-    val state by today.state.collectAsStateWithLifecycle()
-    var meal by rememberSaveable { mutableIntStateOf(0) }
-    val meals = listOf("Breakfast", "Lunch", "Dinner", "Snacks")
-    TabPage(
-        hero = {
-            MascotHero(
-                title = "Food",
-                subtitle = "Everything you've eaten today",
-                mood = MascotMood.ThumbsUp,
-                label = "Eaten today",
-                value = "%,d kcal".format(state.eaten.roundToInt()),
-                caption = "Across all meals",
-                chips = meals,
-                selectedChip = meal,
-                onChipSelected = { meal = it },
-            )
-        },
-    ) {
-        InfoCard(meals[meal], Mascot.EMPTY_STATE)
-    }
-}
-
+/** Workouts and Coach tabs: the hero header is live, the content below arrives in later phases. */
 @HiltViewModel
 class WorkoutsViewModel @Inject constructor(dao: WorkoutDao) : ViewModel() {
     private val weekStart = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
