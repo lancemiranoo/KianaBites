@@ -24,6 +24,15 @@ Without keys the app still builds and launches; the sign-in screen says Supabase
 
 Run every file in `supabase/migrations` in date order. Each schema change gets a new file.
 
+## Username sign-in
+
+Sign-up asks for an email (for the confirmation link), a username and a password. Sign-in takes the username and password. Supabase Auth only signs in by email, so the `username-sign-in` Edge Function ([`supabase/functions/username-sign-in/index.ts`](supabase/functions/username-sign-in/index.ts)) looks up the email on the server and returns a session. Emails never reach the app.
+
+1. Run `supabase/migrations/20261212020000_username_sign_in.sql`.
+2. Deploy `username-sign-in` the same way as `meal-photo` below, with **Enforce JWT verification turned off** (the person isn't signed in yet). With the CLI, add `--no-verify-jwt`.
+
+Until it's deployed, typing an email in the username box still signs in.
+
 ## Meal photo scan (Gemini)
 
 The scan uploads the photo to the private `meal-photos` bucket and calls the `meal-photo` Edge Function ([`supabase/functions/meal-photo/index.ts`](supabase/functions/meal-photo/index.ts)), which asks Gemini Flash for the foods and macros. The Gemini key lives only in Supabase.

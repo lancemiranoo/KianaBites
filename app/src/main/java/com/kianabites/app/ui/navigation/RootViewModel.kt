@@ -101,9 +101,8 @@ class RootViewModel @Inject constructor(
             // A cached, finished profile means the app works offline straight away.
             profile?.onboarded == true -> AppState.Ready
             f == Fetch.Done -> AppState.Onboarding
-            f == Fetch.Failed && profile == null ->
-                AppState.Error(why ?: "Couldn't load your profile. Try again.")
-            f == Fetch.Failed -> AppState.Onboarding
+            // Without a fresh copy we can't tell whether setup is finished, so never guess "not yet".
+            f == Fetch.Failed -> AppState.Error(why ?: "Couldn't load your profile. Try again.")
             else -> AppState.Loading
         }
     }

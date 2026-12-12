@@ -90,6 +90,8 @@ data class ProfileFormState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val error: String? = null,
+    /** The username was chosen at sign-up, so onboarding doesn't ask again. */
+    val hasUsername: Boolean = false,
 ) {
     val preview: Targets? get() = form.toInput()?.targets()
 }
@@ -104,8 +106,12 @@ class ProfileFormViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val existing = repo.profile.first()?.toInput()
-            _state.update { it.copy(form = ProfileForm.from(existing)) }
+            val profile = repo.profile.first()
+            val existing = profile?.toInput()
+            // A half-finished profile still keeps the username picked at sign-up.
+            val username = profile?.username?.takeIf { it.isNotBlank() }
+            val form = ProfileForm.from(existing).let { f -> if (username != null) f.copy(username = username) else f }
+            _state.update { it.copy(form = form, hasUsername = username != null) }
         }
     }
 

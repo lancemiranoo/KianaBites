@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
@@ -50,6 +52,7 @@ fun AuthScreen(viewModel: AuthViewModel = hiltViewModel()) {
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -64,14 +67,28 @@ fun AuthScreen(viewModel: AuthViewModel = hiltViewModel()) {
         )
         Spacer(Modifier.height(32.dp))
 
+        if (state.isSignUp) {
+            OutlinedTextField(
+                value = state.email,
+                onValueChange = viewModel::onEmail,
+                label = { Text("Email") },
+                singleLine = true,
+                isError = state.emailError != null,
+                supportingText = (state.emailError ?: "For the confirmation link only").let { { Text(it) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(4.dp))
+        }
         OutlinedTextField(
-            value = state.email,
-            onValueChange = viewModel::onEmail,
-            label = { Text("Email") },
+            value = state.username,
+            onValueChange = viewModel::onUsername,
+            label = { Text("Username") },
             singleLine = true,
-            isError = state.emailError != null,
-            supportingText = state.emailError?.let { { Text(it) } },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            isError = state.usernameError != null,
+            supportingText = (state.usernameError ?: if (state.isSignUp) "3 to 20 letters, numbers, _ or ." else null)
+                ?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(4.dp))

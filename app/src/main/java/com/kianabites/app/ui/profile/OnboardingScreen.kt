@@ -70,7 +70,11 @@ fun OnboardingScreen(viewModel: ProfileFormViewModel = hiltViewModel()) {
             }
             when (state.step) {
                 0 -> {
-                    UsernameField(form.username, err[Field.Username]) { v -> viewModel.edit { it.copy(username = v) } }
+                    if (state.hasUsername) {
+                        Text("Signed in as @${form.username}", style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        UsernameField(form.username, err[Field.Username]) { v -> viewModel.edit { it.copy(username = v) } }
+                    }
                     BirthdayField(form.birthDate, err[Field.Birthday]) { v -> viewModel.edit { it.copy(birthDate = v) } }
                     SexField(form.sex, err[Field.Sex]) { v -> viewModel.edit { it.copy(sex = v) } }
                 }

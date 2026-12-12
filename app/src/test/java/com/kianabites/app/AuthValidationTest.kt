@@ -1,6 +1,7 @@
 package com.kianabites.app
 
 import com.kianabites.app.ui.auth.AuthUiState
+import com.kianabites.app.ui.auth.AuthViewModel
 import com.kianabites.app.ui.auth.AuthViewModel.Companion.validateEmail
 import com.kianabites.app.ui.auth.AuthViewModel.Companion.validatePassword
 import com.kianabites.app.ui.auth.AuthViewModel.Companion.withServerError
@@ -30,12 +31,24 @@ class AuthValidationTest {
     @Test
     fun serverErrorsLandOnTheRightField() {
         val base = AuthUiState(configured = true)
-        assertEquals("Wrong email or password", base.withServerError(Exception("Invalid login credentials")).passwordError)
+        assertEquals("Wrong username or password", base.withServerError(Exception("Invalid login credentials")).passwordError)
         val unconfirmed = base.withServerError(Exception("Email not confirmed"))
-        assertNotNull(unconfirmed.emailError)
+        assertNotNull(unconfirmed.usernameError)
         assertFalse(unconfirmed.canResend) // resend lives on the create-account page only
         assertNotNull(base.withServerError(Exception("User already registered")).emailError)
         assertNotNull(base.withServerError(Exception("email rate limit exceeded")).error)
+    }
+
+    @Test
+    fun usernamesAndLogins() {
+        assertNull(AuthViewModel.validateUsername("kiana_k"))
+        assertNotNull(AuthViewModel.validateUsername("ki"))
+        assertNotNull(AuthViewModel.validateUsername("has space"))
+        assertNull(AuthViewModel.validateLogin("kiana.k"))
+        assertNull(AuthViewModel.validateLogin("me@example.com"))
+        assertNotNull(AuthViewModel.validateLogin(""))
+        val wrong = AuthUiState(configured = true).withServerError(com.kianabites.app.data.auth.UsernameSignInException("invalid_credentials"))
+        assertEquals("Wrong username or password", wrong.passwordError)
     }
 
     @Test
