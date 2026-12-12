@@ -19,6 +19,16 @@ interface MealEntryDao {
     )
     fun observeDailyTotals(from: String, to: String): Flow<List<DailyTotals>>
 
+    /** Fiber, sugar, minerals and vitamins eaten on one day; a nutrient no entry knows stays null. */
+    @Query(
+        """
+        SELECT SUM(fiberG) AS fiberG, SUM(sugarG) AS sugarG, SUM(sodiumMg) AS sodiumMg, SUM(potassiumMg) AS potassiumMg,
+               SUM(calciumMg) AS calciumMg, SUM(ironMg) AS ironMg, SUM(vitaminCMg) AS vitaminCMg
+        FROM meal_entries WHERE deleted = 0 AND date = :date
+        """,
+    )
+    fun observeMicros(date: String): Flow<Micros>
+
     @Upsert
     suspend fun upsert(entry: MealEntryEntity)
 

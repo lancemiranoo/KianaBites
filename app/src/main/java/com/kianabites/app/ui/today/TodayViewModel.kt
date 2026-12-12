@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.local.DailyTotals
 import com.kianabites.app.data.local.MealEntryDao
+import com.kianabites.app.data.local.Micros
 import com.kianabites.app.data.food.WaterRepository
 import com.kianabites.app.data.profile.ProfileRepository
 import com.kianabites.app.data.profile.Targets
@@ -48,13 +49,14 @@ data class TodayUiState(
     val totals: DailyTotals? = null,
     val targets: Targets = Targets.Default,
     val waterMl: Int = 0,
+    val micros: Micros = Micros(),
 ) {
     val left: Int get() = (target - eaten).roundToInt()
 }
 
 @HiltViewModel
 class TodayViewModel @Inject constructor(
-    mealDao: MealEntryDao,
+    private val mealDao: MealEntryDao,
     profiles: ProfileRepository,
     private val water: WaterRepository,
 ) : ViewModel() {
@@ -66,9 +68,9 @@ class TodayViewModel @Inject constructor(
         mealDao.observeDailyTotals(today.minusDays(6).toString(), today.toString()),
         profiles.targets,
         selected,
-        water.observeTotal(today),
-    ) { totals, targets, metric, ml ->
-        build(totals, targets, metric, today, LocalTime.now().hour).copy(waterMl = ml)
+        combine(water.observeTotal(today), mealDao.observeMicros(today.toString())) { ml, micros -> ml to micros },
+    ) { totals, targets, metric, (ml, micros) ->
+        build(totals, targets, metric, today, LocalTime.now().hour).copy(waterMl = ml, micros = micros)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 

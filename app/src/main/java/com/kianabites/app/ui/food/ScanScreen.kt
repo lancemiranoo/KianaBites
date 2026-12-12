@@ -255,7 +255,8 @@ private fun ReviewStep(state: ScanState.Review, meal: com.kianabites.app.data.fo
                             error = if (state.showErrors && (item.grams.toAmount() ?: 0.0) <= 0) "Enter grams above 0" else null,
                         )
                         Text(
-                            com.kianabites.app.data.food.Nutrition(item.calories, item.proteinG, item.carbsG, item.fatG).summary,
+                            com.kianabites.app.data.food.Nutrition(item.calories, item.proteinG, item.carbsG, item.fatG).summary +
+                                item.micros.summary.takeIf { it.isNotEmpty() }?.let { "\n$it" }.orEmpty(),
                             fontWeight = FontWeight.SemiBold,
                         )
                     }

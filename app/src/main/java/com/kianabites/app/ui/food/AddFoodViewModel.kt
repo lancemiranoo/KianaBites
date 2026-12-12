@@ -12,6 +12,7 @@ import com.kianabites.app.data.food.FoodSearch
 import com.kianabites.app.data.food.MealType
 import com.kianabites.app.data.food.NewMeal
 import com.kianabites.app.data.local.MealEntryEntity
+import com.kianabites.app.data.local.Micros
 import com.kianabites.app.ui.navigation.AddFoodRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
@@ -95,15 +96,15 @@ class AddFoodViewModel @Inject constructor(
     fun logFood(result: FoodResult, grams: Double) {
         val n = result.forGrams(grams)
         val name = listOfNotNull(result.name, result.brand?.let { "($it)" }).joinToString(" ")
-        log(NewMeal(name, _meal.value, date, grams / 100.0, n.calories, n.proteinG, n.carbsG, n.fatG))
+        log(NewMeal(name, _meal.value, date, grams / 100.0, n.calories, n.proteinG, n.carbsG, n.fatG, micros = n.micros))
     }
 
     fun logAgain(entry: MealEntryEntity) = log(
-        NewMeal(entry.foodName, _meal.value, date, entry.servings, entry.calories, entry.proteinG, entry.carbsG, entry.fatG),
+        NewMeal(entry.foodName, _meal.value, date, entry.servings, entry.calories, entry.proteinG, entry.carbsG, entry.fatG, micros = entry.micros),
     )
 
-    fun quickAdd(name: String, kcal: Double, protein: Double, carbs: Double, fat: Double) =
-        log(NewMeal(name, _meal.value, date, 1.0, kcal, protein, carbs, fat))
+    fun quickAdd(name: String, kcal: Double, protein: Double, carbs: Double, fat: Double, micros: Micros? = null) =
+        log(NewMeal(name, _meal.value, date, 1.0, kcal, protein, carbs, fat, micros = micros))
 
     private fun log(meal: NewMeal) {
         viewModelScope.launch {

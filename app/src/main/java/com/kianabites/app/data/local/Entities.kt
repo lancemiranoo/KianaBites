@@ -1,5 +1,6 @@
 package com.kianabites.app.data.local
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -26,6 +27,7 @@ data class MealEntryEntity(
     val updatedAt: Long,
     val deleted: Boolean = false,
     val synced: Boolean = false,
+    @Embedded val micros: Micros? = null,
 )
 
 @Entity(tableName = "workouts", indices = [Index("date")])

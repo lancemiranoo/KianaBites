@@ -1,6 +1,14 @@
 package com.kianabites.app.ui.today
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.kianabites.app.data.local.Micros
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,6 +72,7 @@ fun DailyProgressCard(
             Spacer(Modifier.weight(1f))
             if (state.waterMl > 0) TextButton(onClick = onUndoWater) { Text("Undo") }
         }
+        MicrosSection(state.micros)
     }
 }
 
@@ -92,5 +101,56 @@ private fun ProgressLine(label: String, value: Double, target: Int, unit: String
             gapSize = 0.dp,
             drawStopIndicator = {},
         )
+    }
+}
+
+/** Fiber, sugar, minerals and vitamins against general daily values, folded away until tapped. */
+@Composable
+private fun MicrosSection(micros: Micros) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.surfaceVariant)
+    Row(
+        Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Fiber, minerals & vitamins", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.weight(1f))
+        Text(if (open) "Hide" else "Show", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
+    AnimatedVisibility(open) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp)) {
+            Micros.Nutrient.entries.forEach { n ->
+                val value = n.of(micros)
+                val fraction = ((value ?: 0.0) / n.daily).toFloat()
+                // For sodium and sugar the daily value is a ceiling, so going over is the warning.
+                val warn = n.limit && fraction > 1f
+                Column {
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(n.label, style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            (value?.let(n::format) ?: "No data yet") + " · ${if (n.limit) "under" else "of"} ${n.format(n.daily)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = { fraction.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+                        color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        strokeCap = StrokeCap.Round,
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
+                }
+            }
+            Text(
+                "Daily values are general adult guides. Foods without this data (most quick adds) aren't counted.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

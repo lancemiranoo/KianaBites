@@ -47,6 +47,7 @@ data class ReviewItem(
     val proteinG get() = original.proteinG * factor
     val carbsG get() = original.carbsG * factor
     val fatG get() = original.fatG * factor
+    val micros get() = original.micros.scaled(factor)
     val valid get() = name.isNotBlank() && (grams.toAmount() ?: 0.0) > 0
 }
 
@@ -167,6 +168,7 @@ class ScanViewModel @Inject constructor(
                             carbsG = it.carbsG,
                             fatG = it.fatG,
                             photoPath = review.photoPath,
+                            micros = it.micros,
                         )
                     },
                 )

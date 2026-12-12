@@ -3,6 +3,7 @@ package com.kianabites.app.data.food
 import android.util.Log
 import com.kianabites.app.data.local.MealEntryDao
 import com.kianabites.app.data.local.MealEntryEntity
+import com.kianabites.app.data.local.Micros
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,7 @@ data class NewMeal(
     val carbsG: Double,
     val fatG: Double,
     val photoPath: String? = null,
+    val micros: Micros? = null,
 )
 
 /** Where the sync stands, so the Food tab can say "Waiting to sync" and offer a retry. */
@@ -96,6 +98,7 @@ class FoodRepository @Inject constructor(
                 carbsG = meal.carbsG,
                 fatG = meal.fatG,
                 photoPath = meal.photoPath,
+                micros = meal.micros?.takeUnless { it.isEmpty },
                 updatedAt = System.currentTimeMillis(),
             ),
         )
@@ -181,15 +184,25 @@ private data class MealEntryRow(
     @SerialName("fat_g") val fatG: Double,
     @SerialName("photo_path") val photoPath: String? = null,
     val deleted: Boolean = false,
+    @SerialName("fiber_g") val fiberG: Double? = null,
+    @SerialName("sugar_g") val sugarG: Double? = null,
+    @SerialName("sodium_mg") val sodiumMg: Double? = null,
+    @SerialName("potassium_mg") val potassiumMg: Double? = null,
+    @SerialName("calcium_mg") val calciumMg: Double? = null,
+    @SerialName("iron_mg") val ironMg: Double? = null,
+    @SerialName("vitamin_c_mg") val vitaminCMg: Double? = null,
 ) {
     fun toEntity(now: Long) = MealEntryEntity(
         id = id, date = date, mealType = mealType, foodId = null, foodName = foodName,
         servings = servings, calories = calories, proteinG = proteinG, carbsG = carbsG, fatG = fatG,
         photoPath = photoPath, updatedAt = now, deleted = deleted, synced = true,
+        micros = Micros(fiberG, sugarG, sodiumMg, potassiumMg, calciumMg, ironMg, vitaminCMg).takeUnless { it.isEmpty },
     )
 }
 
 private fun MealEntryEntity.toRow() = MealEntryRow(
     id = id, date = date, mealType = mealType, foodName = foodName, servings = servings,
     calories = calories, proteinG = proteinG, carbsG = carbsG, fatG = fatG, photoPath = photoPath, deleted = deleted,
+    fiberG = micros?.fiberG, sugarG = micros?.sugarG, sodiumMg = micros?.sodiumMg, potassiumMg = micros?.potassiumMg,
+    calciumMg = micros?.calciumMg, ironMg = micros?.ironMg, vitaminCMg = micros?.vitaminCMg,
 )

@@ -13,6 +13,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.kianabites.app.data.local.Micros
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -33,7 +34,16 @@ data class ScannedItem(
     @SerialName("protein_g") val proteinG: Double,
     @SerialName("carbs_g") val carbsG: Double,
     @SerialName("fat_g") val fatG: Double,
-)
+    @SerialName("fiber_g") val fiberG: Double? = null,
+    @SerialName("sugar_g") val sugarG: Double? = null,
+    @SerialName("sodium_mg") val sodiumMg: Double? = null,
+    @SerialName("potassium_mg") val potassiumMg: Double? = null,
+    @SerialName("calcium_mg") val calciumMg: Double? = null,
+    @SerialName("iron_mg") val ironMg: Double? = null,
+    @SerialName("vitamin_c_mg") val vitaminCMg: Double? = null,
+) {
+    val micros: Micros get() = Micros(fiberG, sugarG, sodiumMg, potassiumMg, calciumMg, ironMg, vitaminCMg)
+}
 
 @Serializable
 data class MealScan(

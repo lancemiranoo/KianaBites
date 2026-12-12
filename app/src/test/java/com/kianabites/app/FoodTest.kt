@@ -32,6 +32,20 @@ class FoodTest {
     }
 
     @Test
+    fun microsComeAcrossInMilligramsAndScale() {
+        val body = """{"hits":[{"code":"9","product_name":"Banana","nutriments":{"energy-kcal_100g":89,"potassium_100g":0.358,"fiber_100g":2.6,"sodium_100g":0.001}}]}"""
+        val banana = com.kianabites.app.data.food.FoodSearch.parse(body).single()
+        val micros = banana.forGrams(120.0).micros!!
+        assertEquals(429.6, micros.potassiumMg!!, 0.01)
+        assertEquals(3.12, micros.fiberG!!, 0.01)
+        assertEquals(1.2, micros.sodiumMg!!, 0.01)
+        assertEquals(null, micros.calciumMg)
+        val total = com.kianabites.app.data.local.Micros.sum(listOf(micros, null, com.kianabites.app.data.local.Micros(calciumMg = 10.0)))
+        assertEquals(10.0, total.calciumMg!!, 0.001)
+        assertEquals(429.6, total.potassiumMg!!, 0.01)
+    }
+
+    @Test
     fun mealTypeFollowsTheClock() {
         assertEquals(MealType.Breakfast, MealType.forTime(LocalTime.of(7, 30)))
         assertEquals(MealType.Lunch, MealType.forTime(LocalTime.of(12, 0)))

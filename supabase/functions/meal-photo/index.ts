@@ -33,8 +33,18 @@ const SCHEMA = {
           protein_g: { type: "number" },
           carbs_g: { type: "number" },
           fat_g: { type: "number" },
+          fiber_g: { type: "number" },
+          sugar_g: { type: "number", description: "Total sugars, natural and added." },
+          sodium_mg: { type: "number" },
+          potassium_mg: { type: "number" },
+          calcium_mg: { type: "number" },
+          iron_mg: { type: "number" },
+          vitamin_c_mg: { type: "number" },
         },
-        required: ["name", "portion", "grams", "calories", "protein_g", "carbs_g", "fat_g"],
+        required: [
+          "name", "portion", "grams", "calories", "protein_g", "carbs_g", "fat_g",
+          "fiber_g", "sugar_g", "sodium_mg", "potassium_mg", "calcium_mg", "iron_mg", "vitamin_c_mg",
+        ],
       },
     },
     note: {
@@ -51,7 +61,9 @@ Name dishes the way a local would (for example siomai, lumpia, adobo, sinigang, 
 tapsilog, dumplings, ramen), and count pieces when food comes in pieces (for example "6 pieces siomai").
 Include sauces, dips and rice served alongside, such as soy-calamansi sauce, chili garlic oil or a cup of rice.
 List every distinct food or drink you can see, with your best estimate of the portion in grams,
-calories, protein, carbs and fat for that whole portion. Use typical recipes and cooking methods
+calories, protein, carbs and fat for that whole portion, plus fiber, sugar, sodium, potassium,
+calcium, iron and vitamin C (for example, a medium banana has about 420 mg potassium; soy sauce and
+processed meats add a lot of sodium). Use typical recipes and cooking methods
 (for example, account for oil in fried food). If something is hidden or unclear, make a sensible
 estimate and mention it in the note. If the photo shows no food, return an empty items list and
 say so in the note.`;

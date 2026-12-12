@@ -282,6 +282,11 @@ private fun EditEntryDialog(
                     DecimalField("Carbs", carbs, { carbs = it }, Modifier.weight(1f), suffix = "g")
                     DecimalField("Fat", fat, { fat = it }, Modifier.weight(1f), suffix = "g")
                 }
+                // Fiber, minerals and vitamins follow the portion; they aren't edited by hand here.
+                val portionFactor = (portion.toAmount() ?: entry.servings) / entry.servings.takeIf { it > 0 }.let { it ?: 1.0 }
+                entry.micros?.scaled(portionFactor)?.summary?.takeIf { it.isNotEmpty() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         },
         confirmButton = {
@@ -298,6 +303,7 @@ private fun EditEntryDialog(
                             proteinG = protein.toAmount() ?: 0.0,
                             carbsG = carbs.toAmount() ?: 0.0,
                             fatG = fat.toAmount() ?: 0.0,
+                            micros = entry.micros?.scaled((portion.toAmount() ?: entry.servings) / (entry.servings.takeIf { it > 0 } ?: 1.0)),
                         ),
                     )
                 }

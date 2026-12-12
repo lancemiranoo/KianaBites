@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kianabites.app.R
 import com.kianabites.app.data.food.FoodResult
 import com.kianabites.app.data.local.MealEntryEntity
+import com.kianabites.app.data.local.Micros
 import com.kianabites.app.ui.mascot.MascotImage
 import com.kianabites.app.ui.mascot.MascotMood
 import kotlin.math.roundToInt
@@ -177,13 +178,15 @@ private fun RecentTab(recent: List<MealEntryEntity>, onLog: (MealEntryEntity) ->
 }
 
 @Composable
-private fun QuickAddTab(onAdd: (String, Double, Double, Double, Double) -> Unit) {
+private fun QuickAddTab(onAdd: (String, Double, Double, Double, Double, Micros?) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var kcal by rememberSaveable { mutableStateOf("") }
     var protein by rememberSaveable { mutableStateOf("") }
     var carbs by rememberSaveable { mutableStateOf("") }
     var fat by rememberSaveable { mutableStateOf("") }
     var showErrors by rememberSaveable { mutableStateOf(false) }
+    var showMore by rememberSaveable { mutableStateOf(false) }
+    val micro = Micros.Nutrient.entries.map { rememberSaveable(it.name) { mutableStateOf("") } }
 
     val nameError = if (name.isBlank()) "Give it a name" else null
     val kcalError = when {
@@ -219,13 +222,30 @@ private fun QuickAddTab(onAdd: (String, Double, Double, Double, Double) -> Unit)
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        TextButton(onClick = { showMore = !showMore }) {
+            Text(if (showMore) "Hide fiber, sugar, minerals and vitamins" else "Add fiber, sugar, minerals and vitamins (optional)")
+        }
+        if (showMore) {
+            Micros.Nutrient.entries.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { n ->
+                        val s = micro[n.ordinal]
+                        DecimalField(n.label, s.value, { s.value = it }, Modifier.weight(1f), n.unit, macroError(s.value).takeIf { showErrors })
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
         Button(
             onClick = {
-                val ok = nameError == null && kcalError == null && listOf(protein, carbs, fat).all { macroError(it) == null }
+                val ok = nameError == null && kcalError == null &&
+                    (listOf(protein, carbs, fat) + micro.map { it.value }).all { macroError(it) == null }
                 if (!ok) {
                     showErrors = true
                 } else {
-                    onAdd(name, kcal.toAmount()!!, protein.toAmount() ?: 0.0, carbs.toAmount() ?: 0.0, fat.toAmount() ?: 0.0)
+                    val v = micro.map { it.value.toAmount() }
+                    val micros = Micros(v[0], v[1], v[2], v[3], v[4], v[5], v[6]).takeUnless { it.isEmpty }
+                    onAdd(name, kcal.toAmount()!!, protein.toAmount() ?: 0.0, carbs.toAmount() ?: 0.0, fat.toAmount() ?: 0.0, micros)
                 }
             },
             modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -259,7 +279,13 @@ private fun PortionDialog(food: FoodResult, onDismiss: () -> Unit, onAdd: (Doubl
                         )
                     }
                 }
-                amount?.let { Text(food.forGrams(it).summary, fontWeight = FontWeight.SemiBold) }
+                amount?.let {
+                    val n = food.forGrams(it)
+                    Text(n.summary, fontWeight = FontWeight.SemiBold)
+                    n.micros?.summary?.takeIf { s -> s.isNotEmpty() }?.let { s ->
+                        Text(s, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = { amount?.let(onAdd) }, enabled = error == null) { Text("Add") } },
