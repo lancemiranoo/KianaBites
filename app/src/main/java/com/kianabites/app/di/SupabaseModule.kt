@@ -12,6 +12,8 @@ import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.storage.Storage
+import io.ktor.client.engine.okhttp.OkHttp
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
@@ -44,8 +46,16 @@ object SupabaseModule {
         supabaseUrl = SupabaseConfig.url.takeIf { SupabaseConfig.isConfigured } ?: "https://not-configured.supabase.co",
         supabaseKey = BuildConfig.SUPABASE_ANON_KEY.ifBlank { "not-configured" },
     ) {
-        // The default is 10 s; a Gemini photo estimate can take longer than that.
+        // A Gemini photo estimate can take 10 to 30 s with nothing sent back meanwhile. supabase-kt's
+        // own limit is 10 s, and so is OkHttp's read timeout, so raise both.
         requestTimeout = 60.seconds
+        httpEngine = OkHttp.create {
+            config {
+                connectTimeout(15, TimeUnit.SECONDS)
+                readTimeout(60, TimeUnit.SECONDS)
+                writeTimeout(60, TimeUnit.SECONDS)
+            }
+        }
         install(Auth) {
             scheme = AuthLinks.SCHEME
             host = AuthLinks.HOST
