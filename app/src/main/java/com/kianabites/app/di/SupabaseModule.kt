@@ -14,8 +14,21 @@ import io.github.jan.supabase.storage.Storage
 import javax.inject.Singleton
 
 object SupabaseConfig {
+    /** The project URL with any copied API path (such as /rest/v1/) and trailing slashes removed. */
+    val url: String = normalizeUrl(BuildConfig.SUPABASE_URL)
+
     val isConfigured: Boolean
-        get() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
+        get() = url.startsWith("https://") && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
+
+    /** supabase-kt crashes on URLs that include an endpoint path, so keep only scheme and host. */
+    fun normalizeUrl(raw: String): String {
+        val trimmed = raw.trim().trimEnd('/')
+        if (trimmed.isBlank()) return ""
+        val withScheme = if ("://" in trimmed) trimmed else "https://$trimmed"
+        val scheme = withScheme.substringBefore("://")
+        val host = withScheme.substringAfter("://").substringBefore('/')
+        return "$scheme://$host"
+    }
 }
 
 @Module
@@ -26,7 +39,7 @@ object SupabaseModule {
     @Singleton
     fun provideSupabaseClient(): SupabaseClient = createSupabaseClient(
         // A placeholder keeps the app launchable before keys are set; sign-in shows a warning instead.
-        supabaseUrl = BuildConfig.SUPABASE_URL.ifBlank { "https://not-configured.supabase.co" },
+        supabaseUrl = SupabaseConfig.url.takeIf { SupabaseConfig.isConfigured } ?: "https://not-configured.supabase.co",
         supabaseKey = BuildConfig.SUPABASE_ANON_KEY.ifBlank { "not-configured" },
     ) {
         install(Auth)
