@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.auth.AuthRepository
 import com.kianabites.app.ui.mascot.Mascot
+import com.kianabites.app.ui.mascot.MascotMood
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -31,6 +32,7 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
     EmptyScreen(
         title = "Profile",
         subtitle = Mascot.greeting(viewModel.email),
+        mood = MascotMood.Happy,
     ) {
         Spacer(Modifier.height(24.dp))
         OutlinedButton(onClick = viewModel::signOut) { Text("Sign out") }

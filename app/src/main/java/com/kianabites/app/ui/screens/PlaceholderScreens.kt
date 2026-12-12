@@ -1,6 +1,5 @@
 package com.kianabites.app.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,11 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kianabites.app.ui.mascot.Mascot
+import com.kianabites.app.ui.mascot.MascotImage
+import com.kianabites.app.ui.mascot.MascotMood
 
 /** Empty screens for the Phase 1 shell. Each is filled in during Phase 2 and 3. */
 @Composable
@@ -30,12 +29,13 @@ fun FoodScreen() = EmptyScreen("Food", "Log breakfast, lunch, dinner and snacks.
 fun WorkoutsScreen() = EmptyScreen("Workouts", "Strength sets and cardio sessions.")
 
 @Composable
-fun CoachScreen() = EmptyScreen("Coach", "Chat with ${Mascot.NAME} about your meals and training.")
+fun CoachScreen() = EmptyScreen("Coach", "Chat with ${Mascot.NAME} about your meals and training.", MascotMood.Happy)
 
 @Composable
 internal fun EmptyScreen(
     title: String,
     subtitle: String,
+    mood: MascotMood = MascotMood.ThumbsUp,
     footer: @Composable () -> Unit = {},
 ) {
     Column(
@@ -43,12 +43,7 @@ internal fun EmptyScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            painter = painterResource(Mascot.avatar),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-            modifier = Modifier.size(56.dp),
-        )
+        MascotImage(mood, Modifier.size(160.dp))
         Spacer(Modifier.height(16.dp))
         Text(title, style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))

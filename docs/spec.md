@@ -72,5 +72,5 @@ Meal entries copy the food's name and macros at log time, so editing or deleting
 
 ## 6. Mascot and colors
 
-- **Mascot (open, needs your call):** Kiana Kaslana is HoYoverse IP. Fine for a personal build, not for a published one. The app keeps the mascot's name and art in one place (`Mascot.kt` and `res/drawable/mascot_*`), so it can be swapped for an original moon-themed character without touching screens. Until you decide, the code uses a neutral placeholder named "Kiana" with a moon icon and no HoYoverse art.
+- **Mascot (decided 2026-12-12):** the app is personal only and won't be published, so it uses Lance's Kiana Kaslana chibi art (HoYoverse IP) in three poses: thumbs up (something logged), happy (goal hit, greetings) and sad (goal missed badly). The name, poses and lines live only in `Mascot.kt` and `res/drawable-nodpi/mascot_*.png`, so an original character could replace them if the app is ever published.
 - **Colors:** night-sky navy primary (`#1B2A4A`), moon gold accent (`#F2C14E`), soft lavender secondary (`#9C8CD9`), with Material 3 dynamic color off so the brand holds. Dark theme is the default look.

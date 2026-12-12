@@ -57,7 +57,7 @@ Phase 0 decides exactly what v1 does, so later phases don't change direction hal
 - [ ] Choose the AI provider and check its pricing per request
 - [ ] Sketch the main screens: onboarding, today's dashboard, food log, workout log, coach, profile
 - [x] Define the data model: profiles, goals, foods, meal entries, workouts, exercise sets, chat messages
-- [ ] Decide the mascot direction and app colors
+- [x] Decide the mascot direction and app colors
 
 Draft v1 features: sign-in, profile and goals (calorie and macro targets from height, weight, age and activity), food search and barcode scan, meal log by day, workout log, daily dashboard with progress rings, weekly trends.
 

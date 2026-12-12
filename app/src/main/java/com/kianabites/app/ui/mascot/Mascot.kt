@@ -1,20 +1,33 @@
 package com.kianabites.app.ui.mascot
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import com.kianabites.app.R
 
+/** The mascot's reactions, each backed by one pose image. */
+enum class MascotMood(@DrawableRes val drawable: Int) {
+    /** Something was logged, or a neutral "you've got this". */
+    ThumbsUp(R.drawable.mascot_thumbs_up),
+
+    /** A goal was hit, a streak continued, or a friendly greeting. */
+    Happy(R.drawable.mascot_happy),
+
+    /** A goal was missed by a wide margin. */
+    Sad(R.drawable.mascot_sad),
+}
+
 /**
- * The one place the mascot is defined. Screens read name, avatar and lines from here,
- * so swapping the character (for example to an original moon-themed mascot before
- * publishing) means changing only this file and the drawable it points at.
+ * The one place the mascot is defined. Screens read the name, poses and lines from here,
+ * so the character can be swapped by changing only this file and the mascot_* drawables.
  *
- * The placeholder uses a plain moon icon and no third-party character art.
+ * The current art is Kiana Kaslana (HoYoverse), used because KianaBites is a personal,
+ * unpublished app. Replace it with an original character before any public release.
  */
 object Mascot {
     const val NAME = "Kiana"
-
-    @DrawableRes
-    val avatar: Int = R.drawable.ic_moon
 
     fun greeting(email: String?): String {
         val who = email?.substringBefore('@')?.takeIf { it.isNotBlank() } ?: "there"
@@ -22,4 +35,31 @@ object Mascot {
     }
 
     const val EMPTY_STATE = "Nothing here yet. Every journey to the moon starts with one bite."
+
+    /**
+     * Mood for a day's calories against the target: happy within 10% of the target,
+     * sad when more than 25% over, otherwise a thumbs up to keep going.
+     */
+    fun moodForCalories(consumed: Double, target: Double): MascotMood {
+        if (target <= 0) return MascotMood.ThumbsUp
+        val ratio = consumed / target
+        return when {
+            ratio > 1.25 -> MascotMood.Sad
+            ratio >= 0.9 && ratio <= 1.1 -> MascotMood.Happy
+            else -> MascotMood.ThumbsUp
+        }
+    }
+}
+
+@Composable
+fun MascotImage(
+    mood: MascotMood,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = "${Mascot.NAME}, ${mood.name}",
+) {
+    Image(
+        painter = painterResource(mood.drawable),
+        contentDescription = contentDescription,
+        modifier = modifier,
+    )
 }
