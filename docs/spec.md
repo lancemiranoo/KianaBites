@@ -1,0 +1,76 @@
+# KianaBites v1 spec
+
+_Phase 0 output. Draft as of 2026-12-12. Items marked **(default)** were chosen so work could start; change them here if you disagree._
+
+Tagline: "Reach for the Moon, One Meal at a Time."
+
+## 1. v1 features
+
+In scope:
+
+1. Email sign-in and sign-up (Supabase Auth). Google sign-in is a later add-on.
+2. Onboarding: height, weight, age, sex, activity level and goal (lose, maintain, gain). Calculates calorie and macro targets with Mifflin-St Jeor.
+3. Food search (USDA FoodData Central) with portion sizes, and barcode scan (CameraX + ML Kit, looked up in Open Food Facts).
+4. Meal log by day, split into breakfast, lunch, dinner and snacks, with edit and delete.
+5. Custom foods and saved meals.
+6. Workout log: strength (exercise, sets, reps, weight) and cardio (time, distance).
+7. Today dashboard: calories left, macro rings, water, steps (Health Connect).
+8. Weekly trends: weight and calories (Vico charts).
+9. AI meal photo logging, with a review screen before anything is saved.
+10. AI coach chat that reads recent logs and goals.
+
+Cut from v1: social features, meal plans, recipes import, wearables beyond Health Connect, paid tiers, languages other than English, iOS.
+
+## 2. AI choices
+
+- **Features: both meal photo logging and coach chat (default).** Photo logging is the headline feature; the coach is cheap to add once the Edge Function proxy exists.
+- **Provider: Anthropic Claude (default).** Called only from Supabase Edge Functions (`meal-photo`, `coach-chat`); the API key is a Supabase secret and never ships in the app.
+  - Meal photo: a Sonnet-class vision model, structured JSON output.
+  - Coach chat: a Haiku-class model with streaming.
+  - Check current per-token pricing on the Anthropic pricing page before Phase 3. A meal photo (one image plus a short prompt and a ~300-token JSON reply) costs on the order of a cent or two; coach turns cost less.
+- **Daily limit:** 20 AI requests per user per day, counted in the `ai_usage` table and enforced inside the Edge Function.
+
+## 3. Offline
+
+**Room first, sync later (default).** Every write goes to Room, then a WorkManager job pushes unsynced rows to Supabase. Rows carry a client-generated UUID and `updated_at`, so sync is a simple upsert with last-write-wins. Phase 1 wires Room in; the sync job lands in Phase 2.
+
+## 4. Screens
+
+| Screen | Contents |
+| --- | --- |
+| Sign in / Sign up | Email, password, switch between modes, error text |
+| Onboarding (3 steps) | Body stats, activity level, goal; shows calculated targets |
+| Today | Calories left ring, protein/carbs/fat rings, water counter, steps, quick-add buttons |
+| Food | Date switcher, four meal sections, add via search / barcode / photo |
+| Food search | Search box, results with calories per portion, portion picker |
+| Photo review | Photo, detected items with editable portions and macros, Log button |
+| Workouts | Date switcher, list of workouts, add strength or cardio |
+| Coach | Chat with mascot avatar, streaming replies, daily-limit indicator |
+| Profile | Stats, goals, units, trends charts, sign out, delete account |
+
+Navigation: bottom bar with Today, Food, Workouts, Coach, Profile. Auth and onboarding sit outside the bottom bar.
+
+## 5. Data model
+
+All tables live in Postgres with row-level security (`user_id = auth.uid()`). The SQL is in `supabase/migrations/`.
+
+| Table | Key columns |
+| --- | --- |
+| `profiles` | `id` (= auth user), display_name, sex, birth_date, height_cm, activity_level, unit_system |
+| `goals` | user_id, goal_type, target_weight_kg, calories, protein_g, carbs_g, fat_g, water_ml, effective_from |
+| `weight_entries` | user_id, date, weight_kg |
+| `foods` | user_id (null for cached public foods), name, brand, barcode, source (usda/off/custom/ai), serving_size, serving_unit, calories, protein_g, carbs_g, fat_g per serving |
+| `saved_meals` / `saved_meal_items` | a named group of foods with quantities |
+| `meal_entries` | user_id, date, meal_type, food_id, food_name snapshot, servings, calories, protein_g, carbs_g, fat_g, photo_path |
+| `water_entries` | user_id, date, amount_ml |
+| `workouts` | user_id, date, name, type (strength/cardio), duration_min, distance_km, calories_burned, notes |
+| `exercise_sets` | workout_id, user_id, exercise_name, set_index, reps, weight_kg |
+| `chat_messages` | user_id, role (user/assistant), content, created_at |
+| `ai_usage` | user_id, date, count |
+
+Meal entries copy the food's name and macros at log time, so editing or deleting a food never rewrites history.
+
+## 6. Mascot and colors
+
+- **Mascot (open, needs your call):** Kiana Kaslana is HoYoverse IP. Fine for a personal build, not for a published one. The app keeps the mascot's name and art in one place (`Mascot.kt` and `res/drawable/mascot_*`), so it can be swapped for an original moon-themed character without touching screens. Until you decide, the code uses a neutral placeholder named "Kiana" with a moon icon and no HoYoverse art.
+- **Colors:** night-sky navy primary (`#1B2A4A`), moon gold accent (`#F2C14E`), soft lavender secondary (`#9C8CD9`), with Material 3 dynamic color off so the brand holds. Dark theme is the default look.
