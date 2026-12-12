@@ -1,5 +1,6 @@
 package com.kianabites.app.ui.profile
 
+import com.kianabites.app.data.UserError
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.profile.ActivityLevel
@@ -141,7 +142,7 @@ class ProfileFormViewModel @Inject constructor(
                 .onFailure { e ->
                     val message = when (e) {
                         is UsernameTakenException -> e.message
-                        else -> "Couldn't save. Check your connection and try again."
+                        else -> UserError.from(e, "save your profile").message
                     }
                     _state.update {
                         it.copy(

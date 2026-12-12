@@ -1,6 +1,7 @@
 package com.kianabites.app.ui.navigation
 
 import android.util.Log
+import com.kianabites.app.data.UserError
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kianabites.app.data.auth.AuthRepository
@@ -76,12 +77,8 @@ class RootViewModel @Inject constructor(
             "does not exist" in msg || "42703" in msg || "PGRST204" in msg ->
                 "Your Supabase database is missing the profile update. Run " +
                     "20261212010000_profile_fields.sql in the SQL Editor, then try again."
-            "JWT" in msg || "401" in msg || "403" in msg ->
-                "Your sign-in has expired. Sign out and sign in again."
-            "Unable to resolve host" in msg || "timeout" in msg.lowercase() || "UnknownHost" in e::class.java.simpleName ->
-                "Couldn't reach Supabase. Check your connection and try again."
             // The raw text carries the request URL and headers, so it only goes to the log.
-            else -> "Couldn't load your profile. Try again in a moment."
+            else -> UserError.from(e, "load your profile").message
         }
     }
 
