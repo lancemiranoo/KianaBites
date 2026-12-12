@@ -46,7 +46,8 @@ import androidx.navigation.toRoute
 import com.kianabites.app.ui.screens.ProfileScreen
 import com.kianabites.app.ui.today.TodayScreen
 import com.kianabites.app.ui.components.LoadingSplash
-import com.kianabites.app.ui.screens.WorkoutsScreen
+import com.kianabites.app.ui.workouts.WorkoutEditScreen
+import com.kianabites.app.ui.workouts.WorkoutsScreen
 
 @Composable
 fun KianaBitesRoot(viewModel: RootViewModel = hiltViewModel()) {
@@ -144,7 +145,13 @@ private fun MainShell() {
                     },
                 )
             }
-            composable<WorkoutsRoute> { WorkoutsScreen() }
+            composable<WorkoutsRoute> {
+                WorkoutsScreen(
+                    onAdd = { date, type -> navController.navigate(WorkoutEditRoute(date.toString(), type.db)) },
+                    onOpen = { date, id -> navController.navigate(WorkoutEditRoute(date.toString(), "", id)) },
+                )
+            }
+            composable<WorkoutEditRoute> { WorkoutEditScreen(onBack = { navController.popBackStack() }) }
             composable<CoachRoute> { CoachScreen() }
             composable<ProfileRoute> { ProfileScreen(onEdit = { navController.navigate(EditProfileRoute) }) }
             composable<EditProfileRoute> { EditProfileScreen(onDone = { navController.popBackStack() }) }

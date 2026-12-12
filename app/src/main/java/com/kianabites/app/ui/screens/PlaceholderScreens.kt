@@ -25,37 +25,7 @@ import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
-/** Workouts and Coach tabs: the hero header is live, the content below arrives in later phases. */
-@HiltViewModel
-class WorkoutsViewModel @Inject constructor(dao: WorkoutDao) : ViewModel() {
-    private val weekStart = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    val thisWeek: StateFlow<Int> = dao.observeCount(weekStart.toString(), weekStart.plusDays(6).toString())
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
-}
-
-@Composable
-fun WorkoutsScreen(viewModel: WorkoutsViewModel = hiltViewModel()) {
-    val count by viewModel.thisWeek.collectAsStateWithLifecycle()
-    var filter by rememberSaveable { mutableIntStateOf(0) }
-    TabPage(
-        hero = {
-            MascotHero(
-                title = "Workouts",
-                subtitle = "Strength sets and cardio sessions",
-                mood = MascotMood.FiredUp,
-                label = "This week",
-                value = if (count == 1) "1 workout" else "$count workouts",
-                caption = "Monday to Sunday",
-                chips = listOf("All", "Strength", "Cardio"),
-                selectedChip = filter,
-                onChipSelected = { filter = it },
-            )
-        },
-    ) {
-        InfoCard("Let's go", "No workouts logged yet. Add one and I'll cheer you on!")
-    }
-}
-
+/** The Coach tab: the hero header is live, the chat arrives in a later phase. */
 @Composable
 fun CoachScreen() {
     TabPage(

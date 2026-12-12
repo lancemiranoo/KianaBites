@@ -86,6 +86,52 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM exercise_sets WHERE workoutId = :workoutId AND deleted = 0 ORDER BY setIndex")
     fun observeSets(workoutId: String): Flow<List<ExerciseSetEntity>>
+
+    /** Every live set of every workout on a day, for the Workouts list. */
+    @Query(
+        """
+        SELECT s.* FROM exercise_sets s JOIN workouts w ON w.id = s.workoutId
+        WHERE w.date = :date AND w.deleted = 0 AND s.deleted = 0 ORDER BY s.setIndex
+        """,
+    )
+    fun observeSetsOnDay(date: String): Flow<List<ExerciseSetEntity>>
+
+    @Query("SELECT COALESCE(SUM(caloriesBurned), 0) FROM workouts WHERE date = :date AND deleted = 0")
+    fun observeBurned(date: String): Flow<Int>
+
+    @Query("SELECT * FROM workouts WHERE id = :id")
+    suspend fun get(id: String): WorkoutEntity?
+
+    @Query("SELECT * FROM exercise_sets WHERE workoutId = :workoutId AND deleted = 0 ORDER BY setIndex")
+    suspend fun getSets(workoutId: String): List<ExerciseSetEntity>
+
+    /** Exercise names used before, most recent first, for suggestions. */
+    @Query("SELECT exerciseName FROM exercise_sets WHERE deleted = 0 GROUP BY exerciseName ORDER BY MAX(updatedAt) DESC LIMIT 20")
+    fun observeExerciseNames(): Flow<List<String>>
+
+    @Upsert
+    suspend fun upsertAll(workouts: List<WorkoutEntity>)
+
+    @Query("SELECT * FROM workouts WHERE synced = 0")
+    suspend fun unsyncedWorkouts(): List<WorkoutEntity>
+
+    @Query("SELECT * FROM exercise_sets WHERE synced = 0")
+    suspend fun unsyncedSets(): List<ExerciseSetEntity>
+
+    @Query("SELECT COUNT(*) FROM workouts WHERE synced = 0")
+    fun observeUnsyncedCount(): Flow<Int>
+
+    @Query("UPDATE workouts SET synced = 1 WHERE id = :id AND updatedAt = :updatedAt")
+    suspend fun markWorkoutSynced(id: String, updatedAt: Long)
+
+    @Query("UPDATE exercise_sets SET synced = 1 WHERE id = :id AND updatedAt = :updatedAt")
+    suspend fun markSetSynced(id: String, updatedAt: Long)
+
+    @Query("DELETE FROM exercise_sets")
+    suspend fun clearSets()
+
+    @Query("DELETE FROM workouts")
+    suspend fun clearWorkouts()
 }
 
 @Dao
