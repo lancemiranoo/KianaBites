@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.kianabites.app.R
 
-/** The mascot's reactions, each backed by one pose image. */
+/** The mascot's reactions, each backed by one pose image. See docs/spec.md for where each one shows. */
 enum class MascotMood(@DrawableRes val drawable: Int) {
     /** Something was logged, or a neutral "you've got this". */
     ThumbsUp(R.drawable.mascot_thumbs_up),
@@ -17,6 +17,18 @@ enum class MascotMood(@DrawableRes val drawable: Int) {
 
     /** A goal was missed by a wide margin. */
     Sad(R.drawable.mascot_sad),
+
+    /** Rest days, long inactivity, or late at night. */
+    Sleepy(R.drawable.mascot_sleepy),
+
+    /** A new personal record or a big swing in the numbers. */
+    Surprised(R.drawable.mascot_surprised),
+
+    /** Waiting on something: app start, the AI coach, or a meal photo being analyzed. */
+    Thinking(R.drawable.mascot_thinking),
+
+    /** Workouts: the Workouts screen and right after a workout is logged. */
+    FiredUp(R.drawable.mascot_fired_up),
 }
 
 /**
@@ -34,7 +46,11 @@ object Mascot {
         return "Hi $who! Ready to reach for the moon today?"
     }
 
-    const val EMPTY_STATE = "Nothing here yet. Every journey to the moon starts with one bite."
+    /** Sleepy late at night (10 PM to 5 AM), otherwise [daytime]. */
+    fun moodForHour(hour: Int, daytime: MascotMood = MascotMood.ThumbsUp): MascotMood =
+        if (hour >= 22 || hour < 5) MascotMood.Sleepy else daytime
+
+    const val EMPTY_STATE ="Nothing here yet. Every journey to the moon starts with one bite."
 
     /**
      * Mood for a day's calories against the target: happy within 10% of the target,

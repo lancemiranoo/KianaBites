@@ -17,16 +17,21 @@ import androidx.compose.ui.unit.dp
 import com.kianabites.app.ui.mascot.Mascot
 import com.kianabites.app.ui.mascot.MascotImage
 import com.kianabites.app.ui.mascot.MascotMood
+import java.time.LocalTime
 
 /** Empty screens for the Phase 1 shell. Each is filled in during Phase 2 and 3. */
 @Composable
-fun TodayScreen() = EmptyScreen("Today", "Calories left, macro rings, water and steps will live here.")
+fun TodayScreen() = EmptyScreen(
+    "Today",
+    "Calories left, macro rings, water and steps will live here.",
+    Mascot.moodForHour(LocalTime.now().hour),
+)
 
 @Composable
 fun FoodScreen() = EmptyScreen("Food", "Log breakfast, lunch, dinner and snacks.")
 
 @Composable
-fun WorkoutsScreen() = EmptyScreen("Workouts", "Strength sets and cardio sessions.")
+fun WorkoutsScreen() = EmptyScreen("Workouts", "Strength sets and cardio sessions.", MascotMood.FiredUp)
 
 @Composable
 fun CoachScreen() = EmptyScreen("Coach", "Chat with ${Mascot.NAME} about your meals and training.", MascotMood.Happy)

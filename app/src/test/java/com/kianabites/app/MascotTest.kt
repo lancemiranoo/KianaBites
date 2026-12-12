@@ -33,3 +33,17 @@ class MascotMoodTest {
         assertEquals(com.kianabites.app.ui.mascot.MascotMood.ThumbsUp, Mascot.moodForCalories(500.0, 0.0))
     }
 }
+
+class MascotHourTest {
+    @Test
+    fun sleepyLateAtNight() {
+        assertEquals(com.kianabites.app.ui.mascot.MascotMood.Sleepy, Mascot.moodForHour(23))
+        assertEquals(com.kianabites.app.ui.mascot.MascotMood.Sleepy, Mascot.moodForHour(3))
+    }
+
+    @Test
+    fun daytimeMoodOtherwise() {
+        assertEquals(com.kianabites.app.ui.mascot.MascotMood.ThumbsUp, Mascot.moodForHour(12))
+        assertEquals(com.kianabites.app.ui.mascot.MascotMood.FiredUp, Mascot.moodForHour(5, com.kianabites.app.ui.mascot.MascotMood.FiredUp))
+    }
+}

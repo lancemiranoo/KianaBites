@@ -1,6 +1,13 @@
 package com.kianabites.app.ui.navigation
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import com.kianabites.app.ui.mascot.MascotImage
+import com.kianabites.app.ui.mascot.MascotMood
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,7 +44,13 @@ fun KianaBitesRoot(viewModel: RootViewModel = hiltViewModel()) {
     val session by viewModel.session.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize()) {
         when (session) {
-            SessionState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            SessionState.Loading -> Column(
+                Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                MascotImage(MascotMood.Thinking, Modifier.size(160.dp))
+                Spacer(Modifier.height(16.dp))
                 CircularProgressIndicator()
             }
             SessionState.SignedOut -> AuthScreen()

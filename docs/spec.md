@@ -72,5 +72,17 @@ Meal entries copy the food's name and macros at log time, so editing or deleting
 
 ## 6. Mascot and colors
 
-- **Mascot (decided 2026-12-12):** the app is personal only and won't be published, so it uses Lance's Kiana Kaslana chibi art (HoYoverse IP) in three poses: thumbs up (something logged), happy (goal hit, greetings) and sad (goal missed badly). The name, poses and lines live only in `Mascot.kt` and `res/drawable-nodpi/mascot_*.png`, so an original character could replace them if the app is ever published.
+- **Mascot (decided 2026-12-12):** the app is personal only and won't be published, so it uses Lance's Kiana Kaslana chibi art (HoYoverse IP). The name, poses and lines live only in `Mascot.kt` (`MascotMood`) and `res/drawable-nodpi/mascot_*.png`, so an original character could replace them if the app is ever published. The launcher icon is Kiana eating fried chicken.
+
+  | Pose | Where it shows |
+  | --- | --- |
+  | Thumbs up | Food and Today screens (daytime), after logging a meal |
+  | Happy | Sign-in, Coach and Profile screens; calories within 10% of target; streaks |
+  | Sad | Calories more than 25% over target |
+  | Sleepy | Today screen from 10 PM to 5 AM; rest days and long inactivity |
+  | Surprised | New personal record or a big swing in weight or calories |
+  | Thinking | App start while the session loads; AI coach and meal-photo analysis loading |
+  | Fired up | Workouts screen; right after a workout is logged |
+
+  Rows that mention features from later phases (logging, streaks, records, AI) are wired in when those features are built.
 - **Colors:** night-sky navy primary (`#1B2A4A`), moon gold accent (`#F2C14E`), soft lavender secondary (`#9C8CD9`), with Material 3 dynamic color off so the brand holds. Dark theme is the default look.
